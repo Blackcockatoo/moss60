@@ -1,0 +1,26 @@
+{
+  "project": "MetaPet",
+  "subsystem": "animation",
+  "symptom": "Expression animation runs in the lab, but the main pet screen stays still.",
+  "red": {
+    "evidence": [
+      {
+        "observation": "In this example, the same expression plays in the lab and the main pet stays idle.",
+        "source": "Illustrative MetaPet reproduction",
+        "availableAt": "2026-11-01T00:00:00Z"
+      }
+    ]
+  },
+  "blue": {
+    "forecast": "The main pet can play the expression once its screen dispatches the same event as the lab.",
+    "options": [
+      "Trace the main screen event into the expression controller.",
+      "Inspect the animation timeline and sprite updates."
+    ],
+    "switchTrigger": "If the main screen reaches the controller with the same payload as the lab, inspect playback state."
+  },
+  "black": {
+    "decision": "Trace the main screen's call into the expression controller first.",
+    "nextCheck": "Compare the event dispatched by the main pet with the event dispatched by the lab."
+  }
+}

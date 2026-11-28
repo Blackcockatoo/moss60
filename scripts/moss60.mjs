@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { recordUsage, runRecordCommand } from "./akashic-record.mjs";
 import { coefficientsCsv } from "../src/core/exchange.ts";
 import { N } from "../src/core/sequences.ts";
 import { evaluateAt, IDENTITY_TIME, MIX_OPS, UNIT_WEIGHTS } from "../src/core/synthesis.ts";
@@ -15,6 +16,9 @@ const usage = `MOSS60 command-line tools
   geometry <preset> [--format json|svg] [--intersections]
   coefficients
   trace [--samples 60..4096] [--mix <operation>] [--isolation all|odd|even|real|imag]
+
+Akashic Record
+${recordUsage}
 
 Mix operations: ${MIX_OPS.join(", ")}
 `;
@@ -87,8 +91,11 @@ function run([command = "help", ...args]) {
       });
       return JSON.stringify({ format: "moss60-trace", version: 1, mix, isolation, samples });
     }
-    default:
+    default: {
+      const result = runRecordCommand(command, args);
+      if (result !== undefined) return result;
       throw new Error(`Unknown command: ${command}. Use '--help' for usage.`);
+    }
   }
 }
 

@@ -25,6 +25,33 @@ node scripts/moss60.mjs trace --samples 360 --isolation odd > motion.json
 
 Each trace sample includes a cycle `phase` (from 0 up to, but excluding, 1), coordinates `{ re, im }` for all three strands, and a `mixed` point. Use the real and imaginary components as x and y, scaled to suit the animation. Loop from the last sample to the first. The mix defaults to `R+B+K` (R = red, B = blue, K = black). A division mix can produce `null` for `mixed` where the denominator is near zero. Quote operations such as `'R*B'` in the shell to avoid filename expansion. Run `node scripts/moss60.mjs --help` for the full list of operations.
 
+## Akashic Record
+
+Use the local decision log to carry a handover from one AI session to the next. RED60 holds observations with sources and availability times. BLUE60 holds forecasts, options, and a switch trigger. BLACK60 holds the chosen action and next check. Attach outcomes as separate entries so the original forecast stays intact.
+
+The example below uses an illustrative MetaPet bug and a disposable log. Each run creates its own demo log.
+
+```sh
+demo_dir=$(mktemp -d)
+log="$demo_dir/decisions.jsonl"
+decision=$(node scripts/moss60.mjs record examples/akashic/metapet-decision.json --log "$log")
+id=$(printf '%s' "$decision" | node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).id')
+node scripts/moss60.mjs outcome "$id" examples/akashic/metapet-outcome.json --log "$log"
+node scripts/moss60.mjs recall 'animation runs in the lab but the main pet stays still' --project MetaPet --log "$log"
+node scripts/moss60.mjs handover "$id" --format markdown --log "$log"
+node scripts/moss60.mjs replay "$id" --rules examples/akashic/strategies.json --seed 60 --log "$log"
+```
+
+- **Record and outcome** accept JSON files shaped like the examples. Evidence uses UTC ISO timestamps and must have been available when the decision is recorded. An outcome can include `switchedAt`. The CLI assigns the decision time and ID.
+- **Recall** searches within one project and optionally one subsystem. Describe the symptom with at least three distinct words of substance. Strong matches in symptom and evidence rank first. The output includes the matching terms and up to three handovers. Use `--before` to restrict both decisions and outcomes to what the log had recorded by a given UTC timestamp.
+- **Handover** returns JSON by default and Markdown on request. Paste it into another session alongside the current task. Treat the handover as past context and check its sources against the current task.
+- **Replay** includes the original decision and excludes outcome entries. It generates 60 MOSS60 scenarios, 60 seeded pseudorandom scenarios, and four explicit critical cases. Red controls time pressure, blue evidence quality, and black switch cost. With two rules, it reports their actions in rule-file order. Each rule continues until pressure reaches its threshold or evidence falls below its threshold, then switches if the cost fits its limit or escalates if it does not. `changedActions` counts disagreements on the same inputs. Use observed outcomes or a task-specific score to judge which strategy works better.
+- The default log is `~/.moss60/decisions.jsonl`. Override it with `--log` or `MOSS60_RECORD_FILE`. Keep working logs out of Git. The CLI only records the notes explicitly supplied to it and works locally without an external account.
+
+### Measure whether recall helps
+
+Use ten held-out troubleshooting tasks, including lookalikes with different causes. In two fresh sessions per task, give the same task to the same model. Include recall results in one session. Keep the model blind to the expected diagnosis. Score the first check, final diagnosis and number of checks to reach it. The first milestone is at least three more correct first checks with recall and no drop in final diagnosis accuracy. The automated tests cover retrieval, abstention, and cutoff behaviour. The paired sessions measure the effect on the model's choices.
+
 ## Browser studio
 
 Run `npm ci` followed by `npm run dev` to start the studio.
