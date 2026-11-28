@@ -7,7 +7,15 @@
     "observation": "The school host responded to a crawler path with a redirect to the classroom surface.",
     "practiceQuery": "school host discovery requests wrong response",
     "holdoutQuery": "school host discovery requests redirect classroom",
-    "firstCheck": "Trace the host-specific proxy handling of crawler endpoints before changing the robots content."
+    "firstCheck": "Trace the host-specific proxy handling of crawler endpoints before changing the robots content.",
+    "transfer": {
+      "signals": [
+        ["school host", "classroom host", "school domain"],
+        ["redirect", "redirects", "307", "rewrites"]
+      ],
+      "check": "Trace the host's allowed routes and live redirect or rewrite decision for the requested path.",
+      "ruleOut": "The request reaches the intended page before any redirect is issued."
+    }
   },
   {
     "id": "school-identity",
@@ -17,7 +25,15 @@
     "observation": "Classroom pages carried the studio brand and canonical origin from the shared build profile.",
     "practiceQuery": "school host discovery metadata wrong identity",
     "holdoutQuery": "school host discovery metadata canonical identity",
-    "firstCheck": "Inspect per-route metadata and the build profile used by the shared layout."
+    "firstCheck": "Inspect per-route metadata and the build profile used by the shared layout.",
+    "transfer": {
+      "signals": [
+        ["school host", "classroom host", "school domain"],
+        ["canonical", "metadata", "share card"]
+      ],
+      "check": "Compare per-route canonical and sharing metadata with the identity inherited from the shared layout.",
+      "ruleOut": "The published route already exposes the expected canonical and sharing metadata."
+    }
   },
   {
     "id": "runtime-route",
@@ -27,7 +43,15 @@
     "observation": "Returning by different entry routes could mount different renderer trees with the same stored companion.",
     "practiceQuery": "pet renderer wrong body forge return routes",
     "holdoutQuery": "pet renderer wrong body forge routes companion",
-    "firstCheck": "Compare the renderer mounted by each route used to return to the pet."
+    "firstCheck": "Compare the renderer mounted by each route used to return to the pet.",
+    "transfer": {
+      "signals": [
+        ["navigation", "route", "url hash", "return path", "reload"],
+        ["renderer", "panel", "active view", "pet view"]
+      ],
+      "check": "Verify which route or hash is committed when the view or panel changes, before rerendering or reloading.",
+      "ruleOut": "The route and hash are already committed, and both entry paths mount the same view."
+    }
   },
   {
     "id": "runtime-schema",
@@ -37,7 +61,15 @@
     "observation": "A saved rich body could lose aura and expression fields as the production sanitizer loaded it.",
     "practiceQuery": "pet renderer wrong body forge save fields",
     "holdoutQuery": "pet renderer wrong body forge fields expression",
-    "firstCheck": "Round-trip the BodySpec through the production sanitizer and compare aura and expression fields."
+    "firstCheck": "Round-trip the BodySpec through the production sanitizer and compare aura and expression fields.",
+    "transfer": {
+      "signals": [
+        ["forge", "body spec", "pet appearance"],
+        ["after save", "reload", "deserialization", "serialization"]
+      ],
+      "check": "Round-trip the stored body through the reader and compare saved fields with the active schema.",
+      "ruleOut": "The mismatched fields survive the round-trip unchanged."
+    }
   },
   {
     "id": "evolution-eligibility",
@@ -57,7 +89,15 @@
     "observation": "Route changes and racing writes could lose progression data across navigation or reload.",
     "practiceQuery": "pet evolution progression saved stale reload",
     "holdoutQuery": "pet evolution progression stale navigation reload",
-    "firstCheck": "Trace save ordering and hydration through a route change and reload."
+    "firstCheck": "Trace save ordering and hydration through a route change and reload.",
+    "transfer": {
+      "signals": [
+        ["progress", "progression", "counter", "counters"],
+        ["session reset", "session resets", "reload", "after navigation"]
+      ],
+      "check": "Check whether progress is restored or preserves the highest observation when the live session resets.",
+      "ruleOut": "The relevant counter and its persisted value agree across the reset."
+    }
   },
   {
     "id": "vimana-state",
@@ -97,6 +137,14 @@
     "observation": "Mobile review found floating reaction and history panels obscuring the companion.",
     "practiceQuery": "pet activity reactions cover companion phone",
     "holdoutQuery": "pet activity reactions cover companion mobile panels",
-    "firstCheck": "Inspect the reaction and history panel placement at a phone viewport."
+    "firstCheck": "Inspect the reaction and history panel placement at a phone viewport.",
+    "transfer": {
+      "signals": [
+        ["phone", "mobile viewport", "small screen"],
+        ["reaction panel", "history panel", "floating panel"]
+      ],
+      "check": "Compare the bounding boxes of the overlay and the view it covers at the affected viewport.",
+      "ruleOut": "The overlay and view bounds do not intersect."
+    }
   }
 ]

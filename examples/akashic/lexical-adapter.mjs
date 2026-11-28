@@ -10,7 +10,12 @@ const evidence = [
   ),
 ];
 const prior = vocabulary(
-  prompt.split("\n").find((line) => line.startsWith("Possible prior case")) ?? "",
+  prompt
+    .split("\n")
+    .find(
+      (line) =>
+        line.startsWith("Possible prior case") || line.startsWith("Possible diagnostic analogy"),
+    ) ?? "",
 );
 const options = [...prompt.matchAll(/^([ABC])\. (.+)$/gm)].map(([, choice, description]) => {
   const terms = vocabulary(description);

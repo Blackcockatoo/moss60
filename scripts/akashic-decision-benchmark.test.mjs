@@ -22,6 +22,12 @@ test("decision prompts are deterministic and expose only the trial ID and the bl
   assert.deepEqual(json("prepare"), trials);
   assert.equal(trials.length, 45);
   assert.equal(new Set(trials.map((trial) => trial.trialId)).size, trials.length);
+  const analogies = trials.filter(({ prompt }) => prompt.includes("Possible diagnostic analogy:"));
+  assert.equal(analogies.length, 9);
+  for (const { prompt } of analogies) {
+    assert.match(prompt, /Set it aside if: /);
+    assert.doesNotMatch(prompt, /Possible prior case/);
+  }
   for (const trial of trials) {
     assert.deepEqual(Object.keys(trial), ["trialId", "prompt"]);
     assert.match(trial.trialId, /^[a-f0-9]{24}$/);
@@ -45,6 +51,21 @@ test("scoring rejects missing and duplicated trial responses and reports paired 
   const report = json("score", path);
   assert.equal(report.scores.none.abstained, 10);
   assert.equal(report.scores.lookalike.recallShown, 5);
+  const analogies = report.cases.filter(
+    ({ mode, recallKind }) => mode === "moss60" && recallKind === "analogy",
+  );
+  assert.deepEqual(
+    Object.fromEntries(analogies.map(({ caseId, recallId }) => [caseId, recallId])),
+    {
+      "family-reload": "runtime-route",
+      "field-policy": "school-discovery",
+      "wardrobe-progress": "evolution-persistence",
+    },
+  );
+  assert.equal(
+    report.paired.find(({ mode, control }) => mode === "moss60" && control === "none").samePrompt,
+    7,
+  );
   assert.deepEqual(
     report.paired.find(({ mode }) => mode === "lookalike"),
     {
