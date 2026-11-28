@@ -17,7 +17,7 @@ test("cold start, domain separation, blocked paths and no write",()=>fixture(r=>
  assert.equal(direct(report).estimate,null);assert.equal(direct(report).status,"insufficient-analogues");
  assert.equal(report.options.find(o=>o.pathway==="Forbidden").status,"blocked");
  assert.deepEqual(r.integrity().head,head);
- assert.equal(PROTECTED_TOOLS.length,17);
+ assert.equal(PROTECTED_TOOLS.length,18);
  assert.equal(callProtected(r,"moss_reflex",scenario()).historyN,0);
 }));
 test("reviewed failures transfer across wording, unreviewed and revoked outcomes excluded",()=>fixture((r,clock,advance)=>{
