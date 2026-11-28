@@ -42,5 +42,5 @@ test("shuffle preserves digit histograms and benchmark budgets are reproducible"
 });
 test("protected graph tools do not change ledger",()=>{
  const r=openProtected({path:":memory:",key:"ab".repeat(32)});
- try{const head=r.integrity().head;assert.equal(PROTECTED_TOOLS.length,13);assert.equal(callProtected(r,"moss_compare",{a,b}).sameFingerprint,true);assert.equal(callProtected(r,"moss_compile",a).blockedByCycle,false);assert.deepEqual(r.integrity().head,head)}finally{r.close()}
+ try{const head=r.integrity().head;assert.equal(PROTECTED_TOOLS.length,17);assert.equal(callProtected(r,"moss_compare",{a,b}).sameFingerprint,true);assert.equal(callProtected(r,"moss_compile",a).blockedByCycle,false);assert.deepEqual(r.integrity().head,head)}finally{r.close()}
 });
