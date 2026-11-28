@@ -1,14 +1,16 @@
 import { readFileSync } from "node:fs";
 import { rankRecall } from "./akashic-record.mjs";
 
-const fixtures = JSON.parse(
+import { pathToFileURL } from "node:url";
+
+export const practiceFixtures = JSON.parse(
   readFileSync(new URL("../examples/akashic/metapet-benchmark.json", import.meta.url), "utf8"),
 );
 const evidenceAt = "2026-01-01T00:00:00.000Z";
 const practiceAt = "2026-01-02T00:00:00.000Z";
 const project = "metapet";
 
-function benchmark(cases) {
+export function createPracticeLog(cases = practiceFixtures) {
   const records = cases.map((entry, index) => ({
     id: entry.id,
     type: "decision",
@@ -16,13 +18,22 @@ function benchmark(cases) {
     subsystem: entry.subsystem,
     recordedAt: new Date(Date.parse(evidenceAt) + index * 1000).toISOString(),
     symptom: entry.symptom,
-    red: { evidence: [{ observation: entry.observation, source: entry.source, availableAt: evidenceAt }] },
+    red: {
+      evidence: [{ observation: entry.observation, source: entry.source, availableAt: evidenceAt }],
+    },
     black: { nextCheck: entry.firstCheck },
   }));
 
   // Only practice queries produce feedback. Both adaptive modes receive the same events.
   const feedback = cases.flatMap((entry) => {
-    const candidates = rankRecall(records, entry.practiceQuery, project, entry.subsystem, practiceAt, "static");
+    const candidates = rankRecall(
+      records,
+      entry.practiceQuery,
+      project,
+      entry.subsystem,
+      practiceAt,
+      "static",
+    );
     if (!candidates.some(({ record }) => record.id === entry.id)) {
       throw new Error(`Practice query failed to retrieve ${entry.id}.`);
     }
@@ -35,6 +46,11 @@ function benchmark(cases) {
     }));
   });
 
+  return { records, feedback, cutoff: new Date(Date.parse(practiceAt) + 86400000).toISOString() };
+}
+
+function benchmark(cases) {
+  const { records, feedback } = createPracticeLog(cases);
   const entries = [...records, ...feedback];
   const modes = ["static", "uniform", "moss60"];
   const ages = [1, 7, 30];
@@ -78,4 +94,6 @@ function benchmark(cases) {
   };
 }
 
-process.stdout.write(`${JSON.stringify(benchmark(fixtures), null, 2)}\n`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.stdout.write(`${JSON.stringify(benchmark(practiceFixtures), null, 2)}\n`);
+}

@@ -1,0 +1,127 @@
+[
+  {
+    "id": "geometry-framing",
+    "source": "https://github.com/Blackcockatoo/bss/pull/201",
+    "symptom": "Geometry animation export clips the pet on a handful of genomes.",
+    "evidence": "The same export completes for most genomes. A stretched or inverted pose can touch the image border even though neutral poses fit.",
+    "checks": [
+      "Inspect the animated body and aura bounds at the clipped frames.",
+      "Check whether the active pet route remounts a different renderer after saving.",
+      "Check whether worker replies are lost during ZIP packaging."
+    ],
+    "answer": 0
+  },
+  {
+    "id": "learned-motion",
+    "source": "https://github.com/Blackcockatoo/bss/pull/201",
+    "symptom": "Learned companion animation still plays with reduced motion on.",
+    "evidence": "The base pet respects the preference. The visible movement starts only when the saved performance sequence is handed to the living pet.",
+    "checks": [
+      "Inspect animation bounds for upside-down and stretched geometry.",
+      "Check where the reduced-motion preference is read relative to handing off the saved sequence.",
+      "Trace IndexedDB hydration to see if the selected pet form reverts."
+    ],
+    "answer": 1
+  },
+  {
+    "id": "family-reload",
+    "source": "https://github.com/Blackcockatoo/bss/pull/201",
+    "symptom": "The pet family panel opens, then disappears on an immediate reload.",
+    "evidence": "The panel becomes visible first. The URL hash changes slightly later. The test reloads as soon as it sees the panel.",
+    "checks": [
+      "Compare the stored pet schema to the canonical runtime schema.",
+      "Inspect whether mobile panels obscure the companion.",
+      "Verify that the route hash has been committed before issuing the reload."
+    ],
+    "answer": 2,
+    "lookalike": "runtime-route"
+  },
+  {
+    "id": "deployment-ignore",
+    "source": "https://github.com/Blackcockatoo/bss/pull/178",
+    "symptom": "The full MetaPet host keeps the old deployment after a commit.",
+    "evidence": "The classroom host still routes normally. The full product project's build is skipped before the application starts.",
+    "checks": [
+      "Inspect the deployment ignore rule as evaluated for the project that owns the full host.",
+      "Trace the school host proxy response for metadata and crawler routes.",
+      "Compare canonical metadata across the two hostnames."
+    ],
+    "answer": 0,
+    "lookalike": "school-identity"
+  },
+  {
+    "id": "field-policy",
+    "source": "https://github.com/Blackcockatoo/bss/pull/190",
+    "symptom": "The school data page sends teachers back to the classroom home.",
+    "evidence": "The link points to the intended route. The school host sends a 307 before the data page renders.",
+    "checks": [
+      "Inspect whether the data page's metadata falls back to the studio build profile.",
+      "Trace the host's allowed routes and the live redirect decision.",
+      "Verify the route's link label and focus target on mobile."
+    ],
+    "answer": 1
+  },
+  {
+    "id": "inherited-appearance",
+    "source": "https://github.com/Blackcockatoo/bss/pull/140",
+    "symptom": "Pet appearance in the Body Forge preview differs from its live inherited appearance.",
+    "evidence": "The same genome is selected in both views. The mismatch changes as evolution or current vitals change even without another save.",
+    "checks": [
+      "Inspect the request host's route policy.",
+      "Check whether an animation export worker has timed out.",
+      "Trace the body resolver inputs and the order of inherited, evolved and temporary transformations."
+    ],
+    "answer": 2,
+    "lookalike": "runtime-route"
+  },
+  {
+    "id": "compass-slots",
+    "source": "https://github.com/Blackcockatoo/bss/pull/131",
+    "symptom": "The navigation compass selects the wrong visible sector after targets are filtered.",
+    "evidence": "The compass looks evenly spaced, but the wrong destination wins at some snap points. The issue appears after excluded targets are removed.",
+    "checks": [
+      "Compare the indices and angles used for rendered sectors, hit testing and snapping after filtering.",
+      "Inspect the classroom host's canonical metadata.",
+      "Check whether the compass fetches stale saved progression."
+    ],
+    "answer": 0
+  },
+  {
+    "id": "compare-keys",
+    "source": "https://github.com/Blackcockatoo/bss/pull/111",
+    "symptom": "The sonification comparison list displays incorrect rows when changing genome regions.",
+    "evidence": "Some comparison entries share a track index. A warning about duplicate React keys coincides with the stale rows.",
+    "checks": [
+      "Check the renderer's route-change timing.",
+      "Compare the keys generated for entries with the same track index in different genome regions.",
+      "Trace the Fourier coefficient indexing for the active track."
+    ],
+    "answer": 1
+  },
+  {
+    "id": "mobile-canvas",
+    "source": "https://github.com/Blackcockatoo/bss/pull/61",
+    "symptom": "The Space Jewbles canvas is clipped on phones after rotation.",
+    "evidence": "The page changes orientation and its container dimensions update. Some game controls remain outside the visible playfield.",
+    "checks": [
+      "Inspect the game reward save ordering on route exit.",
+      "Inspect whether the active sprite timeline has duplicate React keys.",
+      "Trace container resize and orientation events to Phaser's scale and resize handling."
+    ],
+    "answer": 2,
+    "lookalike": "activity-overlay"
+  },
+  {
+    "id": "wardrobe-progress",
+    "source": "https://github.com/Blackcockatoo/bss/pull/156",
+    "symptom": "Wardrobe progress can appear to roll back after a pet session resets.",
+    "evidence": "The same device still shows earned ownership. The current session's progress counters can reset to values below earlier observations.",
+    "checks": [
+      "Check whether the bridge preserves the highest observed progress across session resets.",
+      "Compare visible garment layering on the Evolved and Auralia renderers.",
+      "Inspect whether two skin materials share an export thumbnail key."
+    ],
+    "answer": 0,
+    "lookalike": "evolution-persistence"
+  }
+]
