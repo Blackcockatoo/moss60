@@ -8,6 +8,7 @@ on:
       - 'scripts/moss60-genesis.test.mjs'
       - 'scripts/moss60-immune.test.mjs'
       - 'scripts/moss60-synapse.test.mjs'
+      - 'scripts/moss60-reflex.test.mjs'
       - '.github/workflows/moss60-agent.yml'
   workflow_dispatch:
 permissions:
@@ -21,4 +22,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-strip-types --test scripts/moss60-agent.test.mjs scripts/moss60-genesis.test.mjs scripts/moss60-immune.test.mjs scripts/moss60-synapse.test.mjs
+      - run: node --experimental-strip-types --test scripts/moss60-agent.test.mjs scripts/moss60-genesis.test.mjs scripts/moss60-immune.test.mjs scripts/moss60-synapse.test.mjs scripts/moss60-reflex.test.mjs
