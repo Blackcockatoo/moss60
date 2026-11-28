@@ -79,7 +79,7 @@ export function prepareContribution(state,agent,e,id){
  const messages=state.council??[];
  if(messages.filter(m=>m.decisionId===b.decisionId).length>=100)throw Error("Council message limit");
  if(e.action==="propose"){
-  const p=d.scenario.options.find(o=>domain(o.name)===domain(b.pathway)&&o.allowed);if(!p)throw Error("Ineligible pathway");
+  const p=d.scenario.options.find(o=>txt(o.name,120).toLowerCase().replace(/\s+/g," ")===txt(b.pathway,120).toLowerCase().replace(/\s+/g," ")&&o.allowed);if(!p)throw Error("Ineligible pathway");
   if(messages.some(m=>m.action==="propose"&&m.decisionId===b.decisionId&&m.agent===agent.id&&m.pathway===p.name))throw Error("Duplicate proposal");
   payload.pathway=p.name;
  }else{
