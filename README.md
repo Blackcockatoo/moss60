@@ -54,14 +54,16 @@ Write down competing hypotheses and the outcomes each predicts from the availabl
 
 ```sh
 node scripts/moss60.mjs probe examples/akashic/metapet-experiment.json --stress
-node scripts/moss60.mjs observe "$id" examples/akashic/metapet-experiment.json trace-event-and-frame event-only --source 'Local trace reference' --log "$log"
+run=$(node scripts/moss60.mjs probe-start "$id" examples/akashic/metapet-experiment.json --log "$log")
+run_id=$(printf '%s' "$run" | node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).id')
+node scripts/moss60.mjs observe "$run_id" event-only --source 'Local trace reference' --log "$log"
 ```
 
-Run the check yourself and supply the observed outcome. The CLI appends the question, remaining hypotheses, source reference, and manifest digest to the decision's history. Recall and handover include the observation. An unreadable result (`unknown`) or an outcome none of the hypotheses predicted keeps all hypotheses open for review. The example observation above uses an illustrative result.
+Start a run before making the observation. That writes a snapshot of the selected probe, predictions, and parked triggers to the decision log. Run the check yourself and supply the observed outcome against the run ID. The CLI appends the question, remaining hypotheses, source reference, and manifest digest to the decision's history. Observing a run uses the saved snapshot, so later file edits cannot reinterpret it. Multiple observations of a run are kept as separate evidence entries. Existing observations from earlier versions remain readable. Recall and handover include the observation. An unreadable result (`unknown`) or an outcome none of the hypotheses predicted keeps all hypotheses open for review. The example observation above uses an illustrative result.
 
-The [two-tab offline example](examples/akashic/offline-experiment.json) includes a parked plan. If a disposable-profile test shows both edits survive reconnect and reload, record `two-tab-restore both-retained`. The observation returns the exact plan to revisit in the handover. A parked plan trigger surfaces a decision for review.
+The [two-tab offline example](examples/akashic/offline-experiment.json) includes a parked plan. If a disposable-profile test shows both edits survive reconnect and reload, start the offline experiment before testing and record `both-retained` against that run. The observation returns the exact plan to revisit in the handover. A parked plan trigger surfaces a decision for review.
 
-`--stress` runs two deterministic policies against 60 modeled worlds. RED60 controls instrument availability, BLUE60 selects the simulated hypothesis and outcome, and BLACK60 scales the configured rollback cost. The immediate policy commits to the manifest's default hypothesis. The one-observation policy commits only if the check leaves a single hypothesis and otherwise defers. The Geometry example produces 36 wrong commitments for the immediate policy and zero wrong commitments with one observation, with 24 deferrals. These are synthetic worlds generated from the declared predictions. The replay shows the trade-off under those assumptions.
+`--stress` runs two deterministic policies against 60 modeled worlds. RED60 controls instrument availability, BLUE60 selects the simulated hypothesis and outcome, and BLACK60 scales the configured rollback cost. The immediate policy commits to the manifest's default hypothesis. The one-observation policy commits only if the check leaves a single hypothesis and otherwise defers. The Geometry example produces 36 wrong commitments for the immediate policy and zero wrong commitments with one observation, with 24 deferrals. These are synthetic worlds generated from the declared predictions. The replay shows the trade-off under those assumptions. A separate challenge list checks unreadable and declared but unpredicted outcomes. Those controls are excluded from the 60-case totals.
 
 ### Recall a diagnostic analogy
 
