@@ -1,6 +1,6 @@
 // Project Genesis v0.5 — deterministic protected-memory policy.
 import {createHmac} from "node:crypto";
-import {validate,evaluate} from "./runtime.mjs";
+import {validate,evaluate} from "./core.mjs";
 function createImmune({digest,validate,evaluate}){
  const text=(v,max=200)=>{if(typeof v!=="string"||!v.trim()||v.length>max)throw Error("Invalid text");return v.trim()};
  const norm=(v,max=200)=>text(v,max).toLowerCase().replace(/\s+/g," ");
