@@ -23,7 +23,7 @@ function createPrism({strands,digest,dft}){
   for(const c of colors.values())add("0:"+c);
   for(let round=1;round<=3;round++){
    const next=new Map();
-   for(const n of nodes){const neighborhood=[...incoming.get(n.id).map(e=>["in",e.relation,colors.get(e.from)]),...outgoing.get(n.id).map(e=>["out",e.relation,colors.get(e.to)])].map(JSON.stringify).sort();
+   for(const n of nodes){const neighborhood=[...incoming.get(n.id).map(e=>["in",e.relation,colors.get(e.from)]),...outgoing.get(n.id).map(e=>["out",e.relation,colors.get(e.to)])].map(x=>JSON.stringify(x)).sort();
     const c=digest(JSON.stringify([colors.get(n.id),neighborhood]));next.set(n.id,c);add(round+":"+c)}
    colors=next;
   }
@@ -84,6 +84,7 @@ function createPrism({strands,digest,dft}){
  }
  function benchmark({seed=2026,seeds=5,trainSize=120,validationSize=60,holdoutSize=100}={}){
   integer(seed,0,4294967295);integer(seeds,1,12);integer(trainSize,40,500);integer(validationSize,20,300);integer(holdoutSize,20,500);
+  if(seeds*(trainSize+validationSize+holdoutSize)>4000)throw Error("Total benchmark budget exceeded");
   const all=[],modes=["conventional","shuffled","moss"],grid=[0,.25,.5,.75,1];
   const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
   const fit=(rows,mix)=>Array.from({length:4},(_,y)=>{const chosen=rows.filter(r=>r.y===y),v=Array(96).fill(0);for(const r of chosen){const x=[...r.v.map(z=>z*Math.sqrt(1-mix)),...r.s.map(z=>z*Math.sqrt(mix))];x.forEach((z,i)=>v[i]+=z)}const n=Math.hypot(...v);return v.map(z=>n?z/n:0)});
