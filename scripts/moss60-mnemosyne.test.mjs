@@ -47,7 +47,7 @@ test("structural recall survives node renaming and reconstructs provenance; no w
  assert.deepEqual(new Set(ancestry.records.map(x=>x.id)),new Set([observed.claimId,child,root]));
  assert.equal(callProtected(r,"moss_associate",{domain:"logistics",graph}).matchCount,0);
  assert.throws(()=>r.genealogy({domain:"logistics",claimId:observed.claimId}));
- assert.deepEqual(r.integrity().head,head);assert.equal(PROTECTED_TOOLS.length,17);
+ assert.deepEqual(r.integrity().head,head);assert.equal(PROTECTED_TOOLS.length,18);
  const next=e.reopen();assert.equal(next.associate({domain:"engineering",graph}).matchCount,1);
  next.write("revoke",{id:root,operator:"operator",reason:"invalidated fixture"});
  assert.equal(next.associate({domain:"engineering",graph}).matchCount,0);
