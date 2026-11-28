@@ -17,7 +17,8 @@ export const recordUsage = `  record <decision.json> [--log <file>]
   outcome <id> <outcome.json> [--log <file>]
   recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--exact] [--log <file>]
   probe <experiment.json> [--visibility 0..9] [--stress]
-  observe <id> <experiment.json> <probe-id> <outcome> --source <reference> [--log <file>]
+  probe-start <decision-id> <experiment.json> [--visibility 0..9] [--log <file>]
+  observe <run-id> <outcome> --source <reference> [--log <file>]
   annotate <id> <transfer.json> [--log <file>]
   learn <id> <query> --result helped|misled [--reason <text>] [--log <file>]
   plasticity <id> [--before <timestamp>] [--log <file>]
@@ -39,7 +40,8 @@ const commands = {
     },
   },
   probe: { count: 1, options: { stress: "boolean", visibility: "string" } },
-  observe: { count: 4, options: { source: "string" } },
+  "probe-start": { count: 2, options: { visibility: "string" } },
+  observe: { count: 2, options: { source: "string" } },
   annotate: { count: 2, options: {} },
   learn: { count: 2, options: { result: "string", reason: "string" } },
   plasticity: { count: 1, options: { before: "string" } },
@@ -119,7 +121,9 @@ function loadLog(path) {
       if (
         entry?.format !== format ||
         entry.version !== 1 ||
-        !["decision", "outcome", "feedback", "transfer", "observation"].includes(entry.type)
+        !["decision", "outcome", "feedback", "transfer", "observation", "experiment-run"].includes(
+          entry.type,
+        )
       ) {
         throw new Error("Unsupported entry");
       }
@@ -368,6 +372,37 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+function parseVisibility(value = "9") {
+  if (!/^[0-9]$/.test(value)) throw new Error("Visibility must be a digit from 0 to 9.");
+  return Number(value);
+}
+
+function hashManifest(manifest) {
+  return createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
+}
+
+function snapshotManifest(experiment) {
+  const { title, budget, rollbackCost, defaultHypothesis, hypotheses, probes, parked } = experiment;
+  return {
+    title,
+    budget,
+    rollbackCost,
+    defaultHypothesis,
+    hypotheses: [...hypotheses].map(([id, statement]) => ({ id, statement })),
+    probes: [...probes].map(([id, { outcomes, predictions, ...probe }]) => ({
+      id,
+      ...probe,
+      outcomes: [...outcomes],
+      predictions: Object.fromEntries(predictions),
+    })),
+    parked: [...parked].map(([id, { plan, probe, outcome }]) => ({
+      id,
+      plan,
+      revisitWhen: { probe, outcome },
+    })),
+  };
+}
+
 export function runRecordCommand(command, args) {
   if (!Object.hasOwn(commands, command)) return undefined;
   const spec = commands[command];
@@ -378,18 +413,17 @@ export function runRecordCommand(command, args) {
   if (positionals.length !== spec.count)
     throw new Error(`Wrong number of arguments for ${command}. Use '--help'.`);
 
-  const [first, second, probeId, outcome] = positionals;
+  const [first, second] = positionals;
   if (command === "probe") {
     const experiment = experimentData(readJson(first));
-    const visible = values.visibility ?? "9";
-    if (!/^[0-9]$/.test(visible)) throw new Error("Visibility must be a digit from 0 to 9.");
-    const candidates = selectProbe(experiment, Number(visible));
+    const visibility = parseVisibility(values.visibility);
+    const candidates = selectProbe(experiment, visibility);
     const report = {
       format: "moss60-akashic-probe",
       version: 1,
       title: experiment.title,
       budget: experiment.budget,
-      visibility: Number(visible),
+      visibility,
       hypotheses: Object.fromEntries(experiment.hypotheses),
       recommendation: candidates[0] ?? null,
       candidates,
@@ -439,26 +473,68 @@ export function runRecordCommand(command, args) {
     );
   }
 
-  const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
-  if (!record) throw new Error(`Decision ${first} was not found.`);
   if (command === "observe") {
-    if (now < record.recordedAt)
-      throw new Error("Observation cannot be recorded before the decision.");
+    const run = entries.find((entry) => entry.type === "experiment-run" && entry.id === first);
+    if (!run) throw new Error(`Experiment run ${first} was not found. Start one with probe-start.`);
+    if (timestamp(run.recordedAt, "run timestamp") !== run.recordedAt || now < run.recordedAt) {
+      throw new Error("Observation cannot predate the experiment run.");
+    }
+    if (hashManifest(run.manifest) !== run.manifestHash) {
+      throw new Error("The saved experiment manifest does not match its digest.");
+    }
+
+    if (
+      hashManifest([run.manifestHash, run.visibility, run.recommendation]) !== run.planHash ||
+      run.recommendation?.id !== run.probeId
+    ) {
+      throw new Error("The saved experiment plan does not match its digest.");
+    }
     const source = required(values.source, "--source");
-    const input = readJson(second);
-    const experiment = experimentData(input);
-    const result = applyObservation(experiment, probeId, outcome);
-    const manifestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+    const experiment = experimentData(run.manifest);
+    const plannedProbe = experiment.probes.get(run.probeId);
+    if (!plannedProbe || plannedProbe.visibility > parseVisibility(String(run.visibility))) {
+      throw new Error("The saved probe is unavailable at the recorded visibility.");
+    }
+    const result = applyObservation(experiment, run.probeId, second);
     return JSON.stringify(
       save(path, {
         ...event,
         type: "observation",
-        decisionId: first,
+        decisionId: run.decisionId,
+        runId: run.id,
         experiment: experiment.title,
-        manifestHash,
+        manifestHash: run.manifestHash,
+        planHash: run.planHash,
         source,
         hypotheses: Object.fromEntries(experiment.hypotheses),
         ...result,
+      }),
+      null,
+      2,
+    );
+  }
+
+  const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
+  if (!record) throw new Error(`Decision ${first} was not found.`);
+  if (command === "probe-start") {
+    if (now < record.recordedAt) throw new Error("Experiment run cannot predate the decision.");
+    const experiment = experimentData(readJson(second));
+    const visibility = parseVisibility(values.visibility);
+    const [recommendation] = selectProbe(experiment, visibility);
+    if (!recommendation) throw new Error("No informative probe is available at this visibility and budget.");
+    const manifest = snapshotManifest(experiment);
+    const manifestHash = hashManifest(manifest);
+    return JSON.stringify(
+      save(path, {
+        ...event,
+        type: "experiment-run",
+        decisionId: first,
+        visibility,
+        probeId: recommendation.id,
+        recommendation,
+        manifest,
+        manifestHash,
+        planHash: hashManifest([manifestHash, visibility, recommendation]),
       }),
       null,
       2,
@@ -556,6 +632,10 @@ export function runRecordCommand(command, args) {
       record,
       outcomes: outcomesFor(entries, first, now),
       observations: observationsFor(entries, first, now),
+      experimentRuns: entries.filter(
+        (entry) =>
+          entry.type === "experiment-run" && entry.decisionId === first && entry.recordedAt <= now,
+      ),
       ...(transfer ? { transfer } : {}),
     };
     return values.format === "markdown" ? markdown(handover) : JSON.stringify(handover, null, 2);

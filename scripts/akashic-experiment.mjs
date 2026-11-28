@@ -212,6 +212,12 @@ export function stressExperiment(experiment) {
   }
   return {
     scenarioCount: N,
+    challengeCases: selectProbe(experiment).flatMap(({ id, branches }) => [
+      applyObservation(experiment, id, "unknown"),
+      ...branches
+        .filter(({ hypotheses }) => hypotheses.length === 0)
+        .map(({ outcome }) => applyObservation(experiment, id, outcome)),
+    ]),
     immediate: summarize("immediate"),
     oneObservation: summarize("oneObservation"),
     cases,
