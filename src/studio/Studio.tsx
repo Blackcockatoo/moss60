@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   Circle,
   CircleDot,
@@ -165,7 +166,7 @@ export function Studio() {
         <div className="font-mono text-sm tracking-wide">
           MOSS<span className="text-red">60</span>
         </div>
-        <div className="hidden font-mono text-xs text-muted sm:block">GENESIS</div>
+        <Link to="/cognitive" className="shrink-0 font-mono text-xs text-muted hover:text-fg" title="Cognitive architecture">COGNITIVE</Link>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Construction</span>
           <select

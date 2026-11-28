@@ -1,0 +1,76 @@
+name: MOSS60 agent runtime
+on:
+  pull_request:
+    paths:
+      - 'agent-runtime/**'
+      - 'src/moss/strands.ts'
+      - 'scripts/moss60-agent.test.mjs'
+      - 'scripts/moss60-genesis.test.mjs'
+      - 'scripts/moss60-immune.test.mjs'
+      - 'scripts/moss60-synapse.test.mjs'
+      - 'scripts/moss60-reflex.test.mjs'
+      - 'scripts/moss60-prism.test.mjs'
+      - 'scripts/moss60-mnemosyne.test.mjs'
+      - 'scripts/moss60-aion.test.mjs'
+      - 'scripts/moss60-logos.test.mjs'
+      - 'scripts/moss60-hosted.test.mjs'
+      - 'src/routes/**'
+      - 'src/studio/Studio.tsx'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+      - 'src/core/**'
+      - '.github/workflows/moss60-agent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --experimental-strip-types --test scripts/moss60-agent.test.mjs scripts/moss60-genesis.test.mjs scripts/moss60-immune.test.mjs scripts/moss60-synapse.test.mjs scripts/moss60-reflex.test.mjs scripts/moss60-prism.test.mjs scripts/moss60-mnemosyne.test.mjs scripts/moss60-aion.test.mjs scripts/moss60-logos.test.mjs
+
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moss60
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: moss60_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U moss60 -d moss60_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MOSS60_TEST_DATABASE_URL: postgres://moss60:fixture-only@127.0.0.1:5432/moss60_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --include=dev --no-audit --no-fund
+      - run: node --experimental-strip-types --test scripts/moss60-hosted.test.mjs
+      - run: npm run build
+
+      - name: Verify built site and hosted route
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8081 > /tmp/moss60-preview.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8081/api/moss60 > /tmp/moss60-health.json; then break; fi
+            sleep 1
+          done
+          node -e 'const h=require("/tmp/moss60-health.json"); if(h.service!=="MOSS60"||h.tools!==18) process.exit(1)'
+          curl --fail --silent http://127.0.0.1:8081/cognitive | grep -q 'Cognitive architecture'
+          curl --fail --silent http://127.0.0.1:8081/ > /tmp/moss60-home.html
+        shell: bash
