@@ -5,10 +5,12 @@ import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { cueWeights } from "./akashic-plasticity.mjs";
 import { strategyReplay } from "./akashic-replay.mjs";
+import { matchTransfer, transferData } from "./akashic-transfer.mjs";
 
 export const recordUsage = `  record <decision.json> [--log <file>]
   outcome <id> <outcome.json> [--log <file>]
-  recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--log <file>]
+  recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--exact] [--log <file>]
+  annotate <id> <transfer.json> [--log <file>]
   learn <id> <query> --result helped|misled [--reason <text>] [--log <file>]
   plasticity <id> [--before <timestamp>] [--log <file>]
   handover <id> [--format json|markdown] [--log <file>]
@@ -20,8 +22,15 @@ const commands = {
   outcome: { count: 2, options: {} },
   recall: {
     count: 1,
-    options: { project: "string", subsystem: "string", before: "string", static: "boolean" },
+    options: {
+      project: "string",
+      subsystem: "string",
+      before: "string",
+      static: "boolean",
+      exact: "boolean",
+    },
   },
+  annotate: { count: 2, options: {} },
   learn: { count: 2, options: { result: "string", reason: "string" } },
   plasticity: { count: 1, options: { before: "string" } },
   handover: { count: 1, options: { format: "string" } },
@@ -49,7 +58,7 @@ function timestamp(value, name) {
 }
 
 function decisionData(input, cutoff) {
-  const { project, subsystem, symptom, red, blue, black } = input ?? {};
+  const { project, subsystem, symptom, red, blue, black, transfer } = input ?? {};
   if (!Array.isArray(red?.evidence) || !red.evidence.length)
     throw new Error("RED60 needs at least one evidence item.");
   if (!Array.isArray(blue?.options) || !blue.options.length)
@@ -58,6 +67,7 @@ function decisionData(input, cutoff) {
     project: required(project, "project"),
     subsystem: required(subsystem, "subsystem"),
     symptom: required(symptom, "symptom"),
+    ...(transfer === undefined ? {} : { transfer: transferData(transfer) }),
     red: {
       evidence: red.evidence.map((item) => {
         const availableAt = timestamp(item?.availableAt, "evidence availableAt");
@@ -99,7 +109,7 @@ function loadLog(path) {
       if (
         entry?.format !== format ||
         entry.version !== 1 ||
-        !["decision", "outcome", "feedback"].includes(entry.type)
+        !["decision", "outcome", "feedback", "transfer"].includes(entry.type)
       ) {
         throw new Error("Unsupported entry");
       }
@@ -113,6 +123,14 @@ function loadLog(path) {
           timestamp(entry.recordedAt, "feedback timestamp") !== entry.recordedAt)
       ) {
         throw new Error("Invalid feedback entry");
+      }
+      if (entry.type === "transfer") {
+        required(entry.decisionId, "transfer decisionId");
+        if (timestamp(entry.recordedAt, "transfer timestamp") !== entry.recordedAt)
+          throw new Error("Invalid transfer timestamp.");
+      }
+      if (entry.type === "transfer" || entry.transfer !== undefined) {
+        entry.transfer = transferData(entry.transfer);
       }
       return [entry];
     } catch (error) {
@@ -189,11 +207,37 @@ function feedbackByDecision(entries) {
   return index;
 }
 
-export function rankRecall(entries, query, project, subsystem, before, mode = "moss60") {
+function transfersByDecision(entries, before) {
+  const latest = new Map();
+  for (const entry of entries) {
+    if (entry.type !== "transfer" || entry.recordedAt > before) continue;
+    const previous = latest.get(entry.decisionId);
+    if (!previous || entry.recordedAt >= previous.recordedAt) latest.set(entry.decisionId, entry);
+  }
+  return latest;
+}
+
+function transferFor(transfers, record) {
+  const entry = transfers.get(record.id);
+  return entry && entry.recordedAt >= record.recordedAt ? entry.transfer : record.transfer;
+}
+
+export function rankRecall(
+  entries,
+  query,
+  project,
+  subsystem,
+  before,
+  mode = "moss60",
+  exact = false,
+) {
   const terms = tokens(query);
   if (terms.size < 3) return [];
   const feedback = mode === "static" ? new Map() : feedbackByDecision(entries);
-  const results = [];
+  const transfers = exact ? new Map() : transfersByDecision(entries, before);
+  const direct = [];
+  const analogies = [];
+  let hasDirect = false;
   for (const record of entries) {
     if (
       record.type !== "decision" ||
@@ -202,16 +246,29 @@ export function rankRecall(entries, query, project, subsystem, before, mode = "m
     )
       continue;
     if (subsystem && record.subsystem.toLowerCase() !== subsystem) continue;
-    const match = matchCues(record, terms);
+    const exactMatch = matchCues(record, terms);
+    if (exactMatch) hasDirect = true;
+    const match =
+      exactMatch ?? (exact ? null : matchTransfer(transferFor(transfers, record), query));
     if (!match) continue;
-    const { matches, baseline } = match;
+    const { matches, baseline, kind = "direct", phrases = matches, suggestion } = match;
     const weights = cueWeights(feedback.get(record.id) ?? [], before, mode);
     const learned =
       matches.reduce((sum, cue) => sum + (weights.get(cue)?.weight ?? 0), 0) / matches.length;
     if (learned <= -0.65) continue;
-    results.push({ score: baseline + learned, baseline, learned, matchedTerms: matches, record });
+    const results = kind === "direct" ? direct : analogies;
+    results.push({
+      score: baseline + learned,
+      baseline,
+      learned,
+      matches,
+      phrases,
+      record,
+      kind,
+      suggestion,
+    });
   }
-  return results
+  return (hasDirect ? direct : analogies)
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -219,9 +276,11 @@ export function rankRecall(entries, query, project, subsystem, before, mode = "m
         a.record.id.localeCompare(b.record.id),
     )
     .slice(0, 3)
-    .map(({ matchedTerms, record, score, baseline, learned }) => ({
-      reason: `Matched ${matchedTerms.join(", ")} in ${record.project} / ${record.subsystem}.`,
-      cues: matchedTerms,
+    .map(({ matches, phrases, record, score, baseline, learned, kind, suggestion }) => ({
+      kind,
+      reason: `Matched ${phrases.join(", ")} in ${record.project} / ${record.subsystem}.`,
+      cues: matches,
+      ...(suggestion ? { suggestion } : {}),
       ranking: { score, baseline, learned },
       record,
       outcomes: outcomesFor(entries, record.id, before),
@@ -234,7 +293,7 @@ function outcomesFor(entries, id, before) {
   );
 }
 
-function markdown({ record, outcomes }) {
+function markdown({ record, outcomes, transfer }) {
   const { id, project, subsystem, symptom, red, blue, black, recordedAt } = record;
   return [
     `# Decision handover · ${project} / ${subsystem}`,
@@ -259,6 +318,15 @@ function markdown({ record, outcomes }) {
     "",
     `**Next check** — ${black.nextCheck}`,
     "",
+    ...(transfer
+      ? [
+          "## Diagnostic analogy",
+          transfer.check,
+          "",
+          `**Set it aside if** — ${transfer.ruleOut}`,
+          "",
+        ]
+      : []),
     ...outcomes.map(
       ({ recordedAt: at, summary, switchedAt }) =>
         `- Outcome recorded ${at}${switchedAt ? ` (switched ${switchedAt})` : ""}. ${summary}`,
@@ -316,6 +384,7 @@ export function runRecordCommand(command, args) {
           subsystem,
           before,
           values.static ? "static" : "moss60",
+          values.exact ?? false,
         ),
       },
       null,
@@ -325,14 +394,29 @@ export function runRecordCommand(command, args) {
 
   const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
   if (!record) throw new Error(`Decision ${first} was not found.`);
+  if (command === "annotate") {
+    if (now < record.recordedAt)
+      throw new Error("Transfer cannot be recorded before the decision.");
+    const transfer = transferData(readJson(second));
+    return JSON.stringify(
+      save(path, { ...event, type: "transfer", decisionId: first, transfer }),
+      null,
+      2,
+    );
+  }
   if (command === "learn") {
     const result = values.result;
     if (!["helped", "misled"].includes(result))
       throw new Error("Use --result helped or --result misled.");
-    const match = matchCues(record, tokens(second));
+    const terms = tokens(second);
+    const match =
+      matchCues(record, terms) ??
+      (terms.size >= 3
+        ? matchTransfer(transferFor(transfersByDecision(entries, now), record), second)
+        : null);
     if (!match)
       throw new Error(
-        "The query must match the decision's symptom or evidence well enough for recall.",
+        "The query must match the decision or its transfer cues well enough for recall.",
       );
     if (now < record.recordedAt)
       throw new Error("Feedback cannot be recorded before the decision.");
@@ -395,11 +479,13 @@ export function runRecordCommand(command, args) {
   if (command === "handover") {
     if (![undefined, "json", "markdown"].includes(values.format))
       throw new Error("Handover format must be json or markdown.");
+    const transfer = transferFor(transfersByDecision(entries, now), record);
     const handover = {
       format: "moss60-akashic-handover",
       version: 1,
       record,
       outcomes: outcomesFor(entries, first, now),
+      ...(transfer ? { transfer } : {}),
     };
     return values.format === "markdown" ? markdown(handover) : JSON.stringify(handover, null, 2);
   }

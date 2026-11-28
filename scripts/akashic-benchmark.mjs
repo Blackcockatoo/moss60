@@ -22,6 +22,7 @@ export function createPracticeLog(cases = practiceFixtures) {
       evidence: [{ observation: entry.observation, source: entry.source, availableAt: evidenceAt }],
     },
     black: { nextCheck: entry.firstCheck },
+    transfer: entry.transfer,
   }));
 
   // Only practice queries produce feedback. Both adaptive modes receive the same events.

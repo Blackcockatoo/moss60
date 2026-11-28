@@ -221,3 +221,65 @@ test("feedback changes recall for matching cues and preserves the static and his
   assert.equal(unrelated.status, 2);
   assert.equal(readFileSync(file, "utf8"), original);
 });
+
+test("transfer recall requires both signals, respects the cutoff, and learns across aliases", (t) => {
+  const { file, json, input, run } = setup(t);
+  const decision = json("record", input("decision.json", fixture));
+  const firstQuery = "sync milestone after a session reset";
+  const secondQuery = "reload dropped the counter unexpectedly";
+  const recall = (query, ...args) => json("recall", query, "--project", "MetaPet", ...args).matches;
+
+  assert.deepEqual(recall(firstQuery), []);
+  const transfer = {
+    signals: [
+      ["milestone", "counter"],
+      ["session reset", "reload"],
+    ],
+    check: "Compare the latest observation with the persisted maximum.",
+    ruleOut: "The saved and live values agree.",
+  };
+  const annotation = json("annotate", decision.id, input("transfer.json", transfer));
+  assert.equal(annotation.type, "transfer");
+  assert.deepEqual(recall(firstQuery, "--before", decision.recordedAt), []);
+  const match = recall(firstQuery)[0];
+  assert.equal(match.kind, "analogy");
+  assert.deepEqual(match.suggestion, { check: transfer.check, ruleOut: transfer.ruleOut });
+  assert.match(match.reason, /milestone, session reset/);
+  assert.equal(recall(secondQuery)[0].record.id, decision.id);
+  assert.deepEqual(recall("Milestone graph has the wrong colour"), []);
+  assert.deepEqual(recall(firstQuery, "--exact"), []);
+  assert.deepEqual(recall(firstQuery, "--subsystem", "other"), []);
+  assert.equal(recall(fixture.symptom)[0].kind, "direct");
+
+  const feedback = json("learn", decision.id, firstQuery, "--result", "helped");
+  assert.deepEqual(feedback.cues, match.cues);
+  assert.ok(recall(secondQuery)[0].ranking.learned > 0);
+  assert.equal(recall(secondQuery, "--static")[0].ranking.learned, 0);
+  assert.equal(recall(secondQuery, "--before", annotation.recordedAt)[0].ranking.learned, 0);
+  assert.deepEqual(json("handover", decision.id).transfer, transfer);
+  assert.deepEqual(json("replay", decision.id).record, decision);
+
+  // A revised check gets its own feedback history.
+  const revised = { ...transfer, check: "Compare the restore event with the saved revision." };
+  json("annotate", decision.id, input("changed.json", revised));
+  assert.equal(recall(secondQuery)[0].ranking.learned, 0);
+  assert.equal(recall(secondQuery)[0].suggestion.check, revised.check);
+  assert.ok(recall(secondQuery, "--before", feedback.recordedAt)[0].ranking.learned > 0);
+
+  const original = readFileSync(file, "utf8");
+  const bad = { ...transfer, signals: [["counter"], ["Counter"]] };
+  assert.equal(run("annotate", decision.id, input("bad.json", bad)).status, 2);
+  assert.equal(readFileSync(file, "utf8"), original);
+});
+
+test("one phrase occurrence cannot satisfy overlapping transfer signals", (t) => {
+  const { json, input } = setup(t);
+  const transfer = {
+    signals: [["school host"], ["host"]],
+    check: "Inspect the route.",
+    ruleOut: "The requested page responds normally.",
+  };
+  json("record", input("decision.json", { ...fixture, transfer }));
+  const call = ["recall", "School host redirects visitors", "--project", "MetaPet"];
+  assert.deepEqual(json(...call).matches, []);
+});

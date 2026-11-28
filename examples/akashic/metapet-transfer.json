@@ -1,0 +1,8 @@
+{
+  "signals": [
+    ["navigation", "route", "url hash", "return path", "reload"],
+    ["renderer", "panel", "active view", "pet view"]
+  ],
+  "check": "Verify which route or hash is committed when the view or panel changes, before rerendering or reloading.",
+  "ruleOut": "The route and hash are already committed, and both entry paths mount the same view."
+}

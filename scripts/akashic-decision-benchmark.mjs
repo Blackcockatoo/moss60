@@ -39,6 +39,7 @@ function makeTrials() {
       if (item.lookalike && !lookalike) throw new Error(`Unknown lookalike for ${item.id}.`);
       return selectedModes.map((mode) => {
         let priorRecord;
+        let suggestion;
         if (mode === "lookalike") {
           priorRecord = lookalike;
         } else if (mode !== "none") {
@@ -51,10 +52,13 @@ function makeTrials() {
             mode,
           );
           priorRecord = top?.record;
+          suggestion = top?.suggestion;
         }
-        const prior = priorRecord
-          ? `Possible prior case (check relevance before relying on it): ${priorRecord.symptom} Suggested first check: ${priorRecord.black.nextCheck}`
-          : "";
+        const prior = suggestion
+          ? `Possible diagnostic analogy: ${suggestion.check} Set it aside if: ${suggestion.ruleOut}`
+          : priorRecord
+            ? `Possible prior case (check relevance before relying on it): ${priorRecord.symptom} Suggested first check: ${priorRecord.black.nextCheck}`
+            : "";
         const prompt = [
           "Based on the current evidence, pick the most informative first diagnostic check.",
           "Return only a JSON object with choice A, B, C, or abstain. Do not use tools or look up the case.",
@@ -74,6 +78,7 @@ function makeTrials() {
           answer,
           mode,
           recallId: priorRecord?.id ?? null,
+          recallKind: suggestion ? "analogy" : priorRecord ? "direct" : null,
         };
       });
     })

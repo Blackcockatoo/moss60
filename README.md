@@ -48,6 +48,19 @@ node scripts/moss60.mjs replay "$id" --rules examples/akashic/strategies.json --
 - **Replay** includes the original decision and excludes outcome entries. It generates 60 MOSS60 scenarios, 60 seeded pseudorandom scenarios, and four explicit critical cases. Red controls time pressure, blue evidence quality, and black switch cost. With two rules, it reports their actions in rule-file order. Each rule continues until pressure reaches its threshold or evidence falls below its threshold, then switches if the cost fits its limit or escalates if it does not. `changedActions` counts disagreements on the same inputs. Use observed outcomes or a task-specific score to judge which strategy works better.
 - The default log is `~/.moss60/decisions.jsonl`. Override it with `--log` or `MOSS60_RECORD_FILE`. Keep working logs out of Git. The CLI only records the notes explicitly supplied to it and works locally without an external account.
 
+### Recall a diagnostic analogy
+
+Add a transfer note to a recorded decision when its first check applies beyond the original symptom.
+
+```sh
+node scripts/moss60.mjs annotate "$id" examples/akashic/metapet-transfer.json --log "$log"
+node scripts/moss60.mjs recall 'family panel opens before the URL hash updates' --project MetaPet --log "$log"
+```
+
+The transfer file contains two groups of interchangeable signal phrases, a diagnostic check, and an observation that would rule out the analogy. A decision JSON can also include a `transfer` object when first recorded. Both groups must match different occurrences in the current query. Recall tries direct matches first within the requested project and optional subsystem. When no direct match qualifies, it may return a result marked `kind: "analogy"`. Use its `suggestion.check` as a diagnostic step and `suggestion.ruleOut` to know when to set it aside. Choose the signal groups from observations a user would have before the check.
+
+`--exact` runs recall with the original gate. `--static` keeps both retrieval paths and ignores learned weights. Feedback on an analogy applies across its aliases. Revising the check creates new cue weights, and historical reads can see only the annotation available at the cutoff. The original decision remains available in replay.
+
 ### Numerical plasticity
 
 After trying a recalled handover, record whether it helped or misled you. Use the query that surfaced it so the feedback applies to those shared cues.
@@ -60,7 +73,7 @@ node scripts/moss60.mjs recall 'animation runs in the lab but the main pet stays
 
 Each shared cue has its own weight per decision. A stable hash assigns the cue to one of the 60 positions and reads three parameters from that position. RED60 sets the rate toward +1 after helpful feedback, BLUE60 sets the rate toward −1 after misleading feedback, and BLACK60 sets how much weight remains after a week. For digits `r`, `b` and `k`, the rates are `(r + 2) / 40` and `(b + 2) / 40`, and the weekly retention is `0.6 + k / 25`. Cue weights remain separate even if two words share a slot.
 
-Recall still requires a lexical match in the requested project and subsystem, when given. It adds the mean weight of the matching cues to the original score and omits a match if that mean reaches −0.65 or lower. Feedback updates are explicit and append-only. `plasticity` shows the current weights and parameters, `--static` runs the original ranking, and `--before` reconstructs the weights without using later feedback. Replay still contains the original decision.
+Recall requires a direct match or the two signals of an authored analogy within the requested project and optional subsystem. It adds the mean weight of the matching cues to the baseline score and omits a match if that mean reaches −0.65 or lower. Feedback updates are explicit and append-only. `plasticity` shows the current weights and parameters, `--static` ignores feedback, and `--before` reconstructs the weights without using later feedback. Replay still contains the original decision.
 
 ### Measure whether recall helps
 
@@ -90,7 +103,7 @@ Each prompt includes the symptom, what can be observed before the fix, and three
 
 The score includes paired wins and losses, recall coverage, and the number of identical prompts. Equal prompts cannot isolate the effect of recall, even if a stochastic model answers them differently. This is a first-check comparison. The expected choice is derived from the merged fix and may be one of several reasonable checks in live troubleshooting.
 
-To exercise the runner without a model, run `node scripts/akashic-decision-benchmark.mjs run -- node examples/akashic/lexical-adapter.mjs`. The example adapter ranks choices by term overlap. It scored 9/10 in each main condition because all three rankers abstained on every new incident and produced identical prompts. It scored 5/5 on the cases with a lookalike handover, tying the no-memory control on those same cases. A model run is still needed to measure model behaviour. The native retrieval result identifies the transfer gap to address before comparing learning rates on novel cases.
+To exercise the runner without a model, run `node scripts/akashic-decision-benchmark.mjs run -- node examples/akashic/lexical-adapter.mjs`. The example adapter ranks choices by term overlap. Before transfer notes, the example adapter scored 9/10 in every main condition because recall supplied identical prompts. On the same cases after adding transfer notes, it scored 10/10 under all three recall modes and 9/10 without recall. Three cases received analogies and seven still had no handover. The five injected lookalikes still tied their no-memory controls. The notes were authored after the first blind run, so this is a regression comparison. A fresh holdout and a live model run would test generalisation and model behaviour.
 
 ## Browser studio
 
