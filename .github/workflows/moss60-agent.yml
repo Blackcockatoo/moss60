@@ -13,6 +13,11 @@ on:
       - 'scripts/moss60-mnemosyne.test.mjs'
       - 'scripts/moss60-aion.test.mjs'
       - 'scripts/moss60-logos.test.mjs'
+      - 'scripts/moss60-hosted.test.mjs'
+      - 'src/routes/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
       - 'src/core/**'
       - '.github/workflows/moss60-agent.yml'
   workflow_dispatch:
@@ -28,3 +33,29 @@ jobs:
         with:
           node-version: '22'
       - run: node --experimental-strip-types --test scripts/moss60-agent.test.mjs scripts/moss60-genesis.test.mjs scripts/moss60-immune.test.mjs scripts/moss60-synapse.test.mjs scripts/moss60-reflex.test.mjs scripts/moss60-prism.test.mjs scripts/moss60-mnemosyne.test.mjs scripts/moss60-aion.test.mjs scripts/moss60-logos.test.mjs
+
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moss60
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: moss60_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd 'pg_isready -U moss60 -d moss60_test'
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MOSS60_TEST_DATABASE_URL: postgres://moss60:fixture-only@127.0.0.1:5432/moss60_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --include=dev --no-audit --no-fund
+      - run: node --experimental-strip-types --test scripts/moss60-hosted.test.mjs
+      - run: npm run build
