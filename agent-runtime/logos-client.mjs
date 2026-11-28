@@ -1,5 +1,5 @@
 // Explicit model-host adapter. The model never receives a ledger key or tool access.
-import {validate} from "./runtime.mjs";
+import {validate} from "./core.mjs";
 const int=(v,a,b)=>{if(!Number.isInteger(v)||v<a||v>b)throw Error("Invalid limit");return v};
 export function compact(report){
  return {status:report.status,recommendation:report.recommendation,baseline:report.baseline,flags:report.flags,budget:report.budget,
