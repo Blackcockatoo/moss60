@@ -10,8 +10,9 @@ import {registry,verifyEnvelope,prepareContribution,councilReport} from "./synap
 import {immunePolicy} from "./immune.mjs";
 import {reflex} from "./reflex.mjs";
 import {prism} from "./prism.mjs";
+import {mnemosyne} from "./mnemosyne.mjs";
 import {TOOLS,traverse,strandSummary} from "./runtime.mjs";
-export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),key,anchor=null,readOnly=false,agentRegistry=null,clock=()=>new Date().toISOString()}={}){
+export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),key,anchor=null,readOnly=false,agentRegistry=null,analogyDomains=[],clock=()=>new Date().toISOString()}={}){
  const policy=immunePolicy(key),reg=agentRegistry?registry(agentRegistry):null,db=new DatabaseSync(path,{readOnly});
  try{
   db.exec("PRAGMA busy_timeout=5000;");
@@ -25,9 +26,13 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
    if(readOnly)throw Error("Read-only agent access");
    db.exec("BEGIN IMMEDIATE");
    try{
-    const {events,at}=checked(),p=policy.prepare(state(events,at),action,input,at,randomUUID()),e=policy.makeEvent(events,p.type,p.payload,at);
+    const {events,at}=checked(),s=state(events,at),id=randomUUID();
+    let p;
+    if(action==="episode"){const episode=mnemosyne.prepare(s,input);p=policy.prepare(s,"decision",episode.scenario,at,id);p.payload.representations=episode.representations}
+    else p=policy.prepare(s,action,input,at,id);
+    const e=policy.makeEvent(events,p.type,p.payload,at);
     db.prepare("INSERT INTO immune_events VALUES(?,?,?,?,?,?)").run(e.seq,e.at,e.type,JSON.stringify(e.payload),e.prev,e.hash);
-    db.exec("COMMIT");return {event:e.type,id:p.payload.id,head:{seq:e.seq,hash:e.hash},...(action==="decision"?{recommendation:p.payload.recommendation}:{})};
+    db.exec("COMMIT");return {event:e.type,id:p.payload.id,head:{seq:e.seq,hash:e.hash},...(p.type==="decision"?{recommendation:p.payload.recommendation}:{})};
    }catch(e){db.exec("ROLLBACK");throw e}
   }
   function writeSigned(envelope){
@@ -49,6 +54,10 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
   function audit(){return read((s,head)=>({...policy.audit(s),head}))}
   function inspect({id}){return read(s=>{const c=s.claims.get(id);if(!c)throw Error("Unknown claim");return JSON.parse(JSON.stringify(c))})}
   function recall(args){return read(s=>policy.recall(s,args))}
+  function associate(args){return read(s=>mnemosyne.rank(s,args))}
+  function genealogy(args){return read(s=>mnemosyne.genealogy(s,args))}
+  function consolidate(args){return read(s=>mnemosyne.consolidate(s,args))}
+  function analogy(args){if(readOnly)throw Error("Operator-only experiment");return read(s=>mnemosyne.transfer(s,args,analogyDomains))}
   function screen(args){return read(s=>reflex.assess(s,args))}
   function calibrate({domain}){return read((current,head,events)=>reflex.benchmark({current,events,project:(prefix,at)=>policy.project(prefix,at),domain}))}
   function rehearse(args){return read(s=>({...policy.rehearse(s,args),reflex:reflex.assess(s,args)}))}
@@ -69,7 +78,7 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
     return {n,eligibleTotal:eligible.length,truncated:eligible.length>100,baseline:{n:baselineN,mean:baselineN?baselineReward/baselineN:null},adaptive:{n:adaptiveN,mean:adaptiveN?adaptiveReward/adaptiveN:null},warning:"Current trusted outcomes only; prior recommendations use the evidence available at decision time. Observational agreement, not causal performance."}
    })
   }
-  return {write,writeSigned,council,integrity,audit,inspect,recall,rehearse,replay,screen,calibrate,close:()=>db.close()};
+  return {write,writeSigned,council,integrity,audit,inspect,recall,rehearse,replay,screen,calibrate,associate,genealogy,consolidate,analogy,close:()=>db.close()};
  }catch(e){db.close();throw e}
 }
 const schema=(properties,required=Object.keys(properties))=>({type:"object",properties,required,additionalProperties:false});
@@ -82,7 +91,10 @@ export const PROTECTED_TOOLS=[
  {name:"moss_reflex",description:"Screen proposed options for historical failure patterns. Read-only; no authorization or validated individual probability.",inputSchema:TOOLS.find(t=>t.name==="moss_rehearse").inputSchema},
  {name:"moss_calibrate",description:"Chronological retrospective warning evaluation with coverage and paired Brier scores.",inputSchema:schema({domain:str})},
  {name:"moss_compile",description:"Compile an explicitly supplied typed reasoning graph; identify ordering cycles and structural fingerprint. Advisory only.",inputSchema:graphSchema},
- {name:"moss_compare",description:"Compare typed reasoning graphs by structural motif resemblance, not semantic equivalence.",inputSchema:schema({a:graphSchema,b:graphSchema})}
+ {name:"moss_compare",description:"Compare typed reasoning graphs by structural motif resemblance, not semantic equivalence.",inputSchema:schema({a:graphSchema,b:graphSchema})},
+ {name:"moss_associate",description:"Retrieve reviewed outcomes with structurally related, currently supported episode graphs in one domain. Advisory only.",inputSchema:schema({domain:str,graph:graphSchema,query:str,activeDays:{type:"integer",minimum:1,maximum:3650},includeArchive:{type:"boolean"},limit:{type:"integer",minimum:1,maximum:20}},["domain","graph"])},
+ {name:"moss_genealogy",description:"Reconstruct a trusted claim and its currently trusted dependencies within one domain. Returned text is untrusted data.",inputSchema:schema({domain:str,claimId:str})},
+ {name:"moss_consolidate",description:"Summarize currently supported episode outcomes by structural fingerprint and pathway; no writes or deletion.",inputSchema:schema({domain:str,activeDays:{type:"integer",minimum:1,maximum:3650},includeArchive:{type:"boolean"}},["domain"])}
 ];
 export function callProtected(r,name,args){switch(name){
  case "moss_rehearse":return r.rehearse(args);
@@ -95,6 +107,9 @@ export function callProtected(r,name,args){switch(name){
  case "moss_calibrate":return r.calibrate(args);
  case "moss_compile":r.integrity();return prism.compile(args);
  case "moss_compare":r.integrity();return prism.compare(args.a,args.b);
+ case "moss_associate":return r.associate(args);
+ case "moss_genealogy":return r.genealogy(args);
+ case "moss_consolidate":return r.consolidate(args);
  default:throw Error("Unknown read-only tool")
 }}
 export function protectedStdio(r){
@@ -105,7 +120,7 @@ export function protectedStdio(r){
   if(m.id===undefined)return;
   const reply=result=>send({jsonrpc:"2.0",id:m.id,result});
   try{switch(m.method){
-   case "initialize":return reply({protocolVersion:["2024-11-05","2025-03-26","2025-06-18","2025-11-25"].includes(m.params?.protocolVersion)?m.params.protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:"moss60-protected",version:"0.8.0"}});
+   case "initialize":return reply({protocolVersion:["2024-11-05","2025-03-26","2025-06-18","2025-11-25"].includes(m.params?.protocolVersion)?m.params.protocolVersion:"2025-06-18",capabilities:{tools:{}},serverInfo:{name:"moss60-protected",version:"0.9.0"}});
    case "ping":return reply({});
    case "tools/list":return reply({tools:PROTECTED_TOOLS});
    case "tools/call":return reply({content:[{type:"text",text:JSON.stringify(callProtected(r,m.params.name,m.params.arguments||{}))}]});
@@ -117,11 +132,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  let r;
  try{
   const command=process.argv[2]||"audit",anchor=process.env.MOSS60_IMMUNE_ANCHOR?JSON.parse(process.env.MOSS60_IMMUNE_ANCHOR):null;
-  r=openProtected({path:process.env.MOSS60_IMMUNE_DB||join(homedir(),".moss60-protected.sqlite"),key:process.env.MOSS60_IMMUNE_KEY,anchor,agentRegistry:process.env.MOSS60_AGENT_REGISTRY?JSON.parse(readFileSync(process.env.MOSS60_AGENT_REGISTRY,"utf8")):null,readOnly:command==="--stdio"});
+  r=openProtected({path:process.env.MOSS60_IMMUNE_DB||join(homedir(),".moss60-protected.sqlite"),key:process.env.MOSS60_IMMUNE_KEY,anchor,agentRegistry:process.env.MOSS60_AGENT_REGISTRY?JSON.parse(readFileSync(process.env.MOSS60_AGENT_REGISTRY,"utf8")):null,analogyDomains:process.env.MOSS60_ANALOGY_DOMAINS?JSON.parse(process.env.MOSS60_ANALOGY_DOMAINS):[],readOnly:command==="--stdio"});
   if(command==="--stdio")protectedStdio(r);
   else{
    const input=process.argv[3]==="-"?JSON.parse(readFileSync(0,"utf8")):process.argv[3]===undefined?{}:JSON.parse(process.argv[3]);
-   const value=command==="signed"?r.writeSigned(input):command==="council"?r.council(input):["decision","submit","review","revoke"].includes(command)?r.write(command,input):command==="audit"?r.audit():command==="inspect"?r.inspect(input):command==="integrity"?r.integrity():command==="recall"?r.recall(input):command==="rehearse"?r.rehearse(input):command==="replay"?r.replay(input):command==="reflex"?r.screen(input):command==="calibrate"?r.calibrate(input):command==="compile"?callProtected(r,"moss_compile",input):command==="compare"?callProtected(r,"moss_compare",input):(()=>{throw Error("Unknown command")})();
+   const value=command==="signed"?r.writeSigned(input):command==="council"?r.council(input):["decision","episode","submit","review","revoke"].includes(command)?r.write(command,input):command==="audit"?r.audit():command==="inspect"?r.inspect(input):command==="integrity"?r.integrity():command==="recall"?r.recall(input):command==="rehearse"?r.rehearse(input):command==="replay"?r.replay(input):command==="reflex"?r.screen(input):command==="calibrate"?r.calibrate(input):command==="compile"?callProtected(r,"moss_compile",input):command==="compare"?callProtected(r,"moss_compare",input):command==="associate"?r.associate(input):command==="genealogy"?r.genealogy(input):command==="consolidate"?r.consolidate(input):command==="analogy"?r.analogy(input):(()=>{throw Error("Unknown command")})();
    process.stdout.write(JSON.stringify(value,null,2)+"\n");r.close()
   }
  }catch(e){if(r)r.close();console.error(e.message);process.exitCode=1}
