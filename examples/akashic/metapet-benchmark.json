@@ -1,0 +1,102 @@
+[
+  {
+    "id": "school-discovery",
+    "subsystem": "school-host",
+    "source": "https://github.com/Blackcockatoo/bss/pull/186",
+    "symptom": "MetaPet School host returns the wrong response to discovery requests",
+    "observation": "The school host responded to a crawler path with a redirect to the classroom surface.",
+    "practiceQuery": "school host discovery requests wrong response",
+    "holdoutQuery": "school host discovery requests redirect classroom",
+    "firstCheck": "Trace the host-specific proxy handling of crawler endpoints before changing the robots content."
+  },
+  {
+    "id": "school-identity",
+    "subsystem": "school-host",
+    "source": "https://github.com/Blackcockatoo/bss/pull/171",
+    "symptom": "MetaPet School host returns the wrong identity in discovery metadata",
+    "observation": "Classroom pages carried the studio brand and canonical origin from the shared build profile.",
+    "practiceQuery": "school host discovery metadata wrong identity",
+    "holdoutQuery": "school host discovery metadata canonical identity",
+    "firstCheck": "Inspect per-route metadata and the build profile used by the shared layout."
+  },
+  {
+    "id": "runtime-route",
+    "subsystem": "runtime",
+    "source": "https://github.com/Blackcockatoo/bss/pull/146",
+    "symptom": "Pet renderer shows the wrong body after Forge return",
+    "observation": "Returning by different entry routes could mount different renderer trees with the same stored companion.",
+    "practiceQuery": "pet renderer wrong body forge return routes",
+    "holdoutQuery": "pet renderer wrong body forge routes companion",
+    "firstCheck": "Compare the renderer mounted by each route used to return to the pet."
+  },
+  {
+    "id": "runtime-schema",
+    "subsystem": "runtime",
+    "source": "https://github.com/Blackcockatoo/bss/pull/155",
+    "symptom": "Pet renderer shows the wrong body after Forge save",
+    "observation": "A saved rich body could lose aura and expression fields as the production sanitizer loaded it.",
+    "practiceQuery": "pet renderer wrong body forge save fields",
+    "holdoutQuery": "pet renderer wrong body forge fields expression",
+    "firstCheck": "Round-trip the BodySpec through the production sanitizer and compare aura and expression fields."
+  },
+  {
+    "id": "evolution-eligibility",
+    "subsystem": "evolution",
+    "source": "https://github.com/Blackcockatoo/bss/pull/177",
+    "symptom": "Pet evolution progression reaches a threshold but eligibility stays stale",
+    "observation": "Progression could change without the eligibility check seeing fresh state.",
+    "practiceQuery": "pet evolution progression eligibility stale threshold",
+    "holdoutQuery": "pet evolution progression threshold fresh eligibility",
+    "firstCheck": "Compare the live progression with the state read by the eligibility calculation."
+  },
+  {
+    "id": "evolution-persistence",
+    "subsystem": "evolution",
+    "source": "https://github.com/Blackcockatoo/bss/pull/177",
+    "symptom": "Pet evolution progression changes but saved progress goes stale",
+    "observation": "Route changes and racing writes could lose progression data across navigation or reload.",
+    "practiceQuery": "pet evolution progression saved stale reload",
+    "holdoutQuery": "pet evolution progression stale navigation reload",
+    "firstCheck": "Trace save ordering and hydration through a route change and reload."
+  },
+  {
+    "id": "vimana-state",
+    "subsystem": "vimana",
+    "source": "https://github.com/Blackcockatoo/bss/pull/141",
+    "symptom": "Vimana map discovery and route state is inconsistent after loading",
+    "observation": "The application had two incompatible Vimana cell models and needed to migrate legacy saves.",
+    "practiceQuery": "vimana map discovery route state loading",
+    "holdoutQuery": "vimana map discovery route state legacy",
+    "firstCheck": "Compare the saved cell schema with canonical node state before changing the map."
+  },
+  {
+    "id": "vimana-display",
+    "subsystem": "vimana",
+    "source": "https://github.com/Blackcockatoo/bss/pull/143",
+    "symptom": "Vimana map discovery and route display is inconsistent with the field",
+    "observation": "The canonical model existed while the map still presented destinations as launcher cards.",
+    "practiceQuery": "vimana map discovery route display field",
+    "holdoutQuery": "vimana map discovery route field presentation",
+    "firstCheck": "Trace canonical coordinates and route edges into the SVG presentation."
+  },
+  {
+    "id": "activity-tabs",
+    "subsystem": "activities",
+    "source": "https://github.com/Blackcockatoo/bss/pull/184",
+    "symptom": "Pet activity links open the wrong tab on the existing route",
+    "observation": "Activity links could retain the old tab when navigation stayed on the same route.",
+    "practiceQuery": "pet activity links wrong tab existing route",
+    "holdoutQuery": "pet activity links tab same route navigation",
+    "firstCheck": "Inspect tab state when a navigation targets the same route with a different activity."
+  },
+  {
+    "id": "activity-overlay",
+    "subsystem": "activities",
+    "source": "https://github.com/Blackcockatoo/bss/pull/184",
+    "symptom": "Pet activity reactions cover the companion on a phone",
+    "observation": "Mobile review found floating reaction and history panels obscuring the companion.",
+    "practiceQuery": "pet activity reactions cover companion phone",
+    "holdoutQuery": "pet activity reactions cover companion mobile panels",
+    "firstCheck": "Inspect the reaction and history panel placement at a phone viewport."
+  }
+]

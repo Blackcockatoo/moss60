@@ -9,7 +9,7 @@ import { strategyReplay } from "./akashic-replay.mjs";
 export const recordUsage = `  record <decision.json> [--log <file>]
   outcome <id> <outcome.json> [--log <file>]
   recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--log <file>]
-  learn <id> <query> --result helped|misled [--log <file>]
+  learn <id> <query> --result helped|misled [--reason <text>] [--log <file>]
   plasticity <id> [--before <timestamp>] [--log <file>]
   handover <id> [--format json|markdown] [--log <file>]
   replay <id> [--seed <integer>] [--rules <strategies.json>] [--log <file>]`;
@@ -22,7 +22,7 @@ const commands = {
     count: 1,
     options: { project: "string", subsystem: "string", before: "string", static: "boolean" },
   },
-  learn: { count: 2, options: { result: "string" } },
+  learn: { count: 2, options: { result: "string", reason: "string" } },
   plasticity: { count: 1, options: { before: "string" } },
   handover: { count: 1, options: { format: "string" } },
   replay: { count: 1, options: { seed: "string", rules: "string" } },
@@ -189,10 +189,10 @@ function feedbackByDecision(entries) {
   return index;
 }
 
-function relevant(entries, query, project, subsystem, before, useLearning) {
+export function rankRecall(entries, query, project, subsystem, before, mode = "moss60") {
   const terms = tokens(query);
   if (terms.size < 3) return [];
-  const feedback = useLearning ? feedbackByDecision(entries) : new Map();
+  const feedback = mode === "static" ? new Map() : feedbackByDecision(entries);
   const results = [];
   for (const record of entries) {
     if (
@@ -205,7 +205,7 @@ function relevant(entries, query, project, subsystem, before, useLearning) {
     const match = matchCues(record, terms);
     if (!match) continue;
     const { matches, baseline } = match;
-    const weights = cueWeights(feedback.get(record.id) ?? [], before);
+    const weights = cueWeights(feedback.get(record.id) ?? [], before, mode);
     const learned =
       matches.reduce((sum, cue) => sum + (weights.get(cue)?.weight ?? 0), 0) / matches.length;
     if (learned <= -0.65) continue;
@@ -221,6 +221,7 @@ function relevant(entries, query, project, subsystem, before, useLearning) {
     .slice(0, 3)
     .map(({ matchedTerms, record, score, baseline, learned }) => ({
       reason: `Matched ${matchedTerms.join(", ")} in ${record.project} / ${record.subsystem}.`,
+      cues: matchedTerms,
       ranking: { score, baseline, learned },
       record,
       outcomes: outcomesFor(entries, record.id, before),
@@ -308,7 +309,14 @@ export function runRecordCommand(command, args) {
       {
         format: "moss60-akashic-recall",
         version: 1,
-        matches: relevant(entries, first, project, subsystem, before, !values.static),
+        matches: rankRecall(
+          entries,
+          first,
+          project,
+          subsystem,
+          before,
+          values.static ? "static" : "moss60",
+        ),
       },
       null,
       2,
@@ -328,8 +336,9 @@ export function runRecordCommand(command, args) {
       );
     if (now < record.recordedAt)
       throw new Error("Feedback cannot be recorded before the decision.");
+    const reason = values.reason === undefined ? undefined : required(values.reason, "--reason");
     return JSON.stringify(
-      save(path, { ...event, type: "feedback", decisionId: first, result, cues: match.matches }),
+      save(path, { ...event, type: "feedback", decisionId: first, result, cues: match.matches, reason }),
       null,
       2,
     );
@@ -341,6 +350,7 @@ export function runRecordCommand(command, args) {
       throw new Error(`Decision ${first} was not found at that cutoff.`);
     const feedback = feedbackByDecision(entries).get(first) ?? [];
     const weights = cueWeights(feedback, before);
+    const history = feedback.filter((entry) => entry.recordedAt <= before);
     return JSON.stringify(
       {
         format: "moss60-akashic-plasticity",
@@ -348,6 +358,7 @@ export function runRecordCommand(command, args) {
         decisionId: first,
         asOf: before,
         cues: [...weights.values()],
+        feedback: history,
       },
       null,
       2,
