@@ -39,6 +39,7 @@ function createLogos({validate,prism,reflex,mnemosyne,aion,policy,councilReport,
   if(chosen===null)flags.push("no-eligible-pathway");
   if(results.prism?.blockedByCycle)flags.push("ordering-cycle");
   if(input.graph!==undefined&&!results.prism)flags.push("graph-not-checked");
+  if(decision&&!results.synapse)flags.push("council-not-checked");
   const risk=results.reflex?.options.find(o=>o.pathway===chosen);
   if(risk?.alert)flags.push("historical-failure-pattern");
   if(risk?.drift?.warning)flags.push("strategy-deterioration");
@@ -46,7 +47,7 @@ function createLogos({validate,prism,reflex,mnemosyne,aion,policy,councilReport,
   if(results.aion&&results.aion.decayed.selected!==chosen)flags.push("temporal-ranking-disagreement");
   if(results.synapse&&results.synapse.recommendation!==chosen)flags.push("council-disagreement-or-abstention");
   if(trace.some(t=>t.status==="budget-exhausted"))flags.push("budget-exhausted");
-  const blocking=flags.some(f=>["no-eligible-pathway","ordering-cycle","graph-not-checked","historical-failure-pattern","strategy-deterioration","temporal-ranking-disagreement","council-disagreement-or-abstention","budget-exhausted"].includes(f));
+  const blocking=flags.some(f=>["no-eligible-pathway","ordering-cycle","graph-not-checked","council-not-checked","historical-failure-pattern","strategy-deterioration","temporal-ranking-disagreement","council-disagreement-or-abstention","budget-exhausted"].includes(f));
   return {version:"0.11.0",asOf:state.asOf,head,domain:scenario.domain,mode,budget:{limit:budget,spent,remaining:budget-spent,unit:"static-work-units"},trace,flags,baseline:chosen,recommendation:blocking?null:chosen,status:blocking?"review-required":flags.length?"limited-evidence":"advisory",results,warning:"Single verified ledger snapshot. Static budget is not measured CPU cost. Advisory only; no execution, memory writes, or automatic promotion. GENESIS remains an offline research process."};
  }
  return {run};
