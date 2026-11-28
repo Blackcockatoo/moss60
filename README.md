@@ -66,6 +66,16 @@ Recall still requires a lexical match in the requested project and subsystem, wh
 
 Use ten held-out troubleshooting tasks, including lookalikes with different causes. In two fresh sessions per task, give the same task to the same model. Include recall results in one session. Keep the model blind to the expected diagnosis. Score the first check, final diagnosis and number of checks to reach it. The first milestone is at least three more correct first checks with recall and no drop in final diagnosis accuracy. The automated tests cover retrieval, abstention, and cutoff behaviour. The paired sessions measure the effect on the model's choices.
 
+### MetaPet retrieval benchmark
+
+Run `node scripts/akashic-benchmark.mjs` to compare static ranking, adaptive ranking with uniform parameters, and adaptive ranking with MOSS60 parameters. The uniform control uses each strand's mean rate or retention, so the comparison isolates the effect of variation by cue. The report includes first-result accuracy, abstentions, the gap between the first two scores when both are available, and the source PR for each case.
+
+The fixture contains ten troubleshooting cases drawn from eight merged MetaPet PRs. The descriptions and suggested first checks are derived from those PRs. Practice and evaluation queries, timestamps, and feedback are synthetic. Evaluation queries are held-out phrasings of known incidents. The result measures retrieval on those cases.
+
+All three modes retrieved the intended handover first on all ten queries at one, seven, and thirty days, with and without a subsystem filter. At one day, eight queries returned a runner-up. Their mean score gaps were 0.634 (static), 0.669 (uniform), and 0.687 (MOSS60). This set leaves the accuracy advantage of the MOSS60 rates unresolved. The independent paired-model evaluation is still needed to measure the effect on diagnostic choices.
+
+Use `learn --reason "…"` to record why a handover helped or misled you. `plasticity` includes the feedback and its reasons up to the requested cutoff. The reason field is for review and does not affect the numerical update.
+
 ## Browser studio
 
 Run `npm ci` followed by `npm run dev` to start the studio.
