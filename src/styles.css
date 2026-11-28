@@ -1,0 +1,112 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: #090b10;
+  --color-canvas: #0c0f16;
+  --color-surface: #141820;
+  --color-surface-2: #1c2330;
+  --color-fg: #e7e2d8;
+  --color-muted: #8e97a3;
+  --color-line: #2a3140;
+  --color-red: #d71932;
+  --color-blue: #174bff;
+  --color-ivory: #f3efe6;
+  --color-guide: #7f8da3;
+  --color-select: #e6c36a;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-select);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.stage {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(circle, var(--color-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.stage.nogrid {
+  background-image: none;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+
+[data-theme="paper"],
+[data-theme="vector"] {
+  --color-bg: #f4f1ea;
+  --color-canvas: #f7f4ee;
+  --color-surface: #ebe4d8;
+  --color-surface-2: #e0d6c6;
+  --color-fg: #161616;
+  --color-muted: #5c564c;
+  --color-line: #cfc4b4;
+  --color-ivory: #000000;
+  --color-guide: #6d6458;
+  --color-select: #8a5a12;
+  color-scheme: light;
+}
+
+[data-theme="drafting"] {
+  --color-bg: #d5e4ef;
+  --color-canvas: #e7f1f8;
+  --color-surface: #f4f8fb;
+  --color-surface-2: #d5e4ef;
+  --color-fg: #102028;
+  --color-muted: #3d5c73;
+  --color-line: #b7c9d6;
+  --color-ivory: #000000;
+  --color-guide: #3d5c73;
+  --color-select: #8a5a12;
+  color-scheme: light;
+}
+
+[data-theme="glyph"] {
+  --color-bg: #07080c;
+  --color-canvas: #07080c;
+  --color-guide: #2a3140;
+}
+
+[data-theme="instrument"] {
+  --color-surface: #10141c;
+  --color-surface-2: #1a2230;
+}

@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "MOSS60",
+      "hasCanvas": false,
+      "bodyTextLen": 1278,
+      "bodyTextHash": "b1d717f978e40ddf4830bd2f9f936d2a43957a50ee4893edc1a70be71accbbed",
+      "bodyTextPrefix": "MOSS60 GENESIS Construction MOSS60 lattice Vesica Piscis Seed of",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "MOSS60",
+      "hasCanvas": false,
+      "bodyTextLen": 613,
+      "bodyTextHash": "eda7c8d7827af1f9047d0c7db6d54c8941581c4fe428262dc89b1abb665df0c2",
+      "bodyTextPrefix": "MOSS60 Construction MOSS60 lattice Vesica Piscis Seed of Life Eg",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

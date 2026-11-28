@@ -1,0 +1,689 @@
+Worked for 22s
+
+### MOSS60 — RED × BLUE × BLACK
+
+### Sacred Geometry Construction & Recursive Mathematics Engine
+
+BLUE $NAKE STUDIO — Master Engineering Prompt
+
+The objective is to build a genuine mathematical construction instrument, not another sacred geometry image generator. Every circle, intersection, line, number and enclosed region must be mathematically defined, individually selectable and capable of becoming the origin of another construction.
+
+The three MOSS60 numerical strands form the immutable mathematical substrate of the entire application.
+
+### 1\. Immutable MOSS60 core
+
+RED60
+
+11303149149358538954 37787745909970796196 17525721567332336510
+
+BLUE60
+
+01277632978589303611 89671454790983347813 25217074992143965631
+
+BLACK60
+
+01123583145943707741 56178538190998752796 51673033695493257291
+
+Store each strand as a string to preserve leading zeros.
+
+```typescript
+export const MOSS60 = Object.freeze({
+  red:   "113031491493585389543778774590997079619617525721567332336510",
+  blue:  "012776329785893036118967145479098334781325217074992143965631",
+  black: "011235831459437077415617853819099875279651673033695493257291"
+});
+```
+
+I have mathematically checked the three sequences supplied in our discussion. The following properties hold for all three:
+
+| Property                     | Red | Blue | Black |
+| ---------------------------- | --- | ---- | ----- |
+| Digits                       | 60  | 60   | 60    |
+| Digit sum                    | 280 | 280  | 280   |
+| Opposite pairs               | 30  | 30   | 30    |
+| Opposite pairs summing to 10 | 28  | 28   | 28    |
+| Zero–zero opposite pairs     | 2   | 2    | 2     |
+
+Collectively: 180 digits, digit sum 840, and 90 opposite pairs.
+
+The application must never silently alter, regenerate, truncate or reorder the original source sequences. All transformations must operate on derived views.
+
+### 2\. Fundamental geometry engine
+
+Build a mathematically accurate Euclidean construction kernel.
+
+Every geometric entity receives a unique identifier, parent references, construction history, coordinates, layer assignment and optional numerical associations.
+
+```typescript
+interface GeometryEntity {
+  id: string;
+  type: GeometryType;
+  layer: "red" | "blue" | "black" | "neutral";
+  parents: string[];
+  generation: number;
+  visible: boolean;
+  locked: boolean;
+  strandIndex?: number;
+  digitValue?: number;
+  metadata: Record<string, unknown>;
+}
+```
+
+Support the following primitives:
+
+| Primitive | Parameters              |
+| --------- | ----------------------- |
+| Point     | X, Y                    |
+| Circle    | Centre, radius          |
+| Line      | Two points              |
+| Segment   | Start, end              |
+| Ray       | Origin, direction       |
+| Arc       | Centre, radius, angles  |
+| Ellipse   | Two axes, rotation      |
+| Polygon   | Vertices                |
+| Sphere    | Centre, radius          |
+| Plane     | Origin, normal          |
+| Curve     | Mathematical definition |
+| Region    | Closed boundary         |
+
+Use double-precision calculations with scale-aware tolerances and robust geometric predicates. Where applicable, preserve symbolic relationships such as rational coordinates and multiples of √3.
+
+The rendered canvas must never become the authoritative source of geometric coordinates.
+
+### 3\. Sacred geometry construction system
+
+### 19 circles
+
+Construction preview
+
+Origin — 1 circle
+
+Seed of Life — 7 circles
+
+Flower of Life — 19 circles
+
+Extended lattice — 61 circles
+
+Fruit of Life — 13 circles
+
+Show construction centres
+
+Show blue connections
+
+The actual application must construct these forms through valid geometric operations rather than importing static SVG illustrations.
+
+### Required constructions
+
+| Construction    | Method                                                     |
+| --------------- | ---------------------------------------------------------- |
+| Vesica Piscis   | Two equal circles separated by one radius                  |
+| Seed of Life    | Central circle and six neighbouring circles                |
+| Flower of Life  | Expansion across a triangular lattice                      |
+| Fruit of Life   | Extract 13 selected equal circles from an extended lattice |
+| Metatron's Cube | Connect all 13 Fruit of Life centres                       |
+| Egg of Life     | Project an eight-sphere arrangement                        |
+| Hexagram        | Connect alternating hexagonal vertices                     |
+| Merkaba         | Construct intersecting tetrahedra                          |
+| Sri Yantra      | Construct interlocking triangles                           |
+| Golden spiral   | Ratio-controlled recursive construction                    |
+| Torus           | Revolve a circle around an external axis                   |
+| Platonic solids | Construct mathematically defined vertices                  |
+| Tesseract       | Project a four-dimensional hypercube                       |
+| Klein bottle    | Parametric surface construction                            |
+
+Include step-by-step construction playback for every preset.
+
+### 4\. Complete geometric tool suite
+
+Point
+
+Compass
+
+Straightedge
+
+Circle
+
+Triangle
+
+Square
+
+Hexagon
+
+Pentagon
+
+Intersect
+
+Connect
+
+Trim
+
+Erase
+
+Rotate
+
+Reflect
+
+Scale
+
+Translate
+
+Layers
+
+Duplicate
+
+Measure
+
+Lock
+
+Recursion
+
+Magnet
+
+Formula
+
+Inspect
+
+### Advanced construction operations
+
+Support perpendicular and parallel lines, perpendicular bisectors, angle bisectors, tangents, circumcircles, incircles, midpoints, polygon subdivision, circle inversion, geometric duals, stellation, projection, extrusion, offsets, convex hulls, Voronoi diagrams and Delaunay triangulation.
+
+### Boolean geometry
+
+Implement union, intersection, subtraction, exclusive OR, enclosed-region extraction, arc trimming, complementary-region selection and silhouette extraction.
+
+All destructive operations should be reversible or represented as non-destructive derived geometry.
+
+### 5\. Universal intersection engine
+
+This is the most important component of the application.
+
+Every newly created intersection must be calculated, registered, deduplicated and made available as a potential construction origin.
+
+Red: parent circles. Blue: potential descendant constructions. White: registered nodes.
+
+For circle-to-circle intersections, calculate:
+
+d=\\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}a=\\frac{r_1^2-r_2^2+d^2}{2d}h=\\sqrt{r_1^2-a^2}
+
+Use the baseline point and perpendicular displacement to obtain both intersection coordinates.
+
+Handle disjoint circles, tangency, internal containment, coincident circles and numerical tolerance explicitly.
+
+Each intersection must record its parent entities and multiplicity. If six circles intersect at the same coordinate, register one geometric node with six contributing parents, not six duplicate points.
+
+### Intersection selection modes
+
+| Mode         | Selection rule                               |
+| ------------ | -------------------------------------------- |
+| All          | Every valid intersection                     |
+| Exterior     | Intersections on the external boundary       |
+| Interior     | Intersections inside selected regions        |
+| Tangent      | Single-contact intersections                 |
+| Cross-strand | Intersections between different strands      |
+| Multiplicity | Nodes shared by a specified number of shapes |
+| Generation   | Intersections created at a specified depth   |
+| Digit filter | Nodes associated with selected MOSS60 digits |
+| Manual       | Individually selected points                 |
+
+Allow any selection to become a new seed.
+
+### 6\. MOSS60 numerical mapping engine
+
+Every strand consists of 60 indexed positions.
+
+Each position can independently control an angle, radius, circle placement, connection, transformation or construction rule.
+
+Do not hardcode a single interpretation of the strands.
+
+AllRedBlueBlack
+
+Circles
+
+Chords
+
+Radial
+
+Phase offset
+
+0 / 59
+
+Connect opposite positions
+
+Experimental live mappings of the original numerical strands.
+
+### Mapping functions
+
+Implement all of these as independently configurable functions.
+
+| Mapping              | Formula                     |
+| -------------------- | --------------------------- |
+| Position angle       |                             |
+| Digit angle          |                             |
+| Circle radius        |                             |
+| Rotation             |                             |
+| Opposite index       |                             |
+| Phase indexing       |                             |
+| Chord destination    |                             |
+| Multiplication wheel |                             |
+| Digital root         | Repeated digit summation    |
+| Complement           | , with zero-pair exceptions |
+
+The position angle and digit angle are distinct concepts and must never be confused.
+
+A zero digit must be configurable as an absence, a point, a minimum-radius circle, a skipped operation or a retained numerical marker.
+
+### 7\. The 60-circle lattice
+
+A conventional complete hexagonal expansion follows:
+
+N(n)=1+3n(n+1)
+
+| Generation | New circles | Total |
+| ---------- | ----------- | ----- |
+| 0          | 1           | 1     |
+| 1          | 6           | 7     |
+| 2          | 12          | 19    |
+| 3          | 18          | 37    |
+| 4          | 24          | 61    |
+
+The relationship between 60 and 61 provides an interesting opportunity.
+
+60 red circles surrounding a separate central origin, shown as a blue construction guide.
+
+Rather than removing an arbitrary outer circle and breaking the symmetry, use the central circle as an independent construction reference.
+
+The remaining 60 circles form four complete rings:
+
+6+12+18+24=60
+
+Each MOSS60 digit can therefore occupy one unique circle without sacrificing sixfold symmetry.
+
+Implement several indexing orders: clockwise ring order, counterclockwise ring order, spiral traversal, radial sector order, opposite-pair order and custom paths.
+
+For opposite-pair mapping, enforce position at the diametrically opposite centre.
+
+This should become one of the application's signature construction modes.
+
+### 8\. Three-strand fusion engine
+
+Allow RED60, BLUE60 and BLACK60 to occupy the same mathematical space without losing their independent identities.
+
+RED60
+
+BLUE60
+
+BLACK60
+
+Relative strand rotation
+
+198°
+
+### Fusion operations
+
+| Operation           | Result                                        |
+| ------------------- | --------------------------------------------- |
+| R + B + K           | Positional digit sums                         |
+| R − B               | Difference field                              |
+| R × B × K           | Positional products                           |
+| R XOR B XOR K       | Bitwise derived sequence                      |
+| Common digits       | Matching values                               |
+| Common nodes        | Coincident geometric positions                |
+| Cross intersections | New geometric origins                         |
+| Complement          | Opposite-pair analysis                        |
+| Phase collision     | Compare rotated strands                       |
+| Recursive fusion    | Use derived values as new construction inputs |
+
+Every derived strand must be labelled with its exact generating operation.
+
+Never overwrite its parents.
+
+### 9\. Number theory laboratory
+
+Integrate mathematical instruments directly into the canvas.
+
+Required capabilities include prime detection, prime factorisation, modular arithmetic, digital roots, cyclic substrings, frequency analysis, palindrome detection, complementary pairs, Fibonacci sequences, magic squares, multiplication tables, greatest common divisors, least common multiples and rotational sequence comparisons.
+
+Provide filters for digits 0–9, odd numbers, even numbers, prime digits, repeated values, complementary pairs and user-defined expressions.
+
+Selecting a mathematical result must highlight its associated geometric objects.
+
+Selecting a geometric object must expose its associated mathematical values.
+
+The relationship works in both directions.
+
+### 10\. Recursive rule programming
+
+Develop a dedicated, sandboxed construction language called MOSS Geometry Script, or MGS.
+
+The following is the proposed language syntax, not an existing executable scripting standard.
+
+```text
+PROJECT "MOSS60 Genesis"
+
+STRAND RED60
+STRAND BLUE60
+STRAND BLACK60
+
+ORIGIN (0, 0)
+UNIT 100
+
+GUIDE CIRCLE radius=UNIT
+
+LATTICE triangular
+    RINGS 4
+    EXCLUDE origin
+    ASSIGN RED60
+    INDEX opposite-pairs
+END
+
+GENERATE CIRCLE
+    AT lattice.nodes
+    RADIUS UNIT
+    LAYER red
+END
+
+MAP BLUE60
+    TARGET lattice.nodes
+    OPERATION chord
+    DESTINATION (index + digit) MOD 60
+    LAYER blue
+END
+
+MAP BLACK60
+    TARGET lattice.nodes
+    OPERATION circle
+    RADIUS UNIT * digit / 10
+    LAYER black
+END
+
+INTERSECT red, blue, black
+    DEDUPLICATE true
+    REGISTER nodes
+END
+
+EXTRACT enclosed-regions
+
+RECURSE
+    FROM selected.intersections
+    DEPTH 3
+    RADIUS previous.radius / 2
+    MAX_ENTITIES 5000
+END
+
+ANALYSE symmetry
+ANALYSE complementary-pairs
+ANALYSE intersections
+ANALYSE enclosed-regions
+
+EXPORT SVG
+```
+
+Implement a tokenizer, parser, abstract syntax tree, interpreter, syntax highlighting, autocomplete, validation, step debugger, execution history and bounded runtime.
+
+Never execute arbitrary JavaScript supplied by users.
+
+Include controls for maximum recursion depth, entity count, intersection count, execution duration and memory consumption.
+
+### 11\. Spatial and dimensional tools
+
+![Claire Voisin, Forms and Formulas | CNRS News](https://images.openai.com/static-rsc-4/V3hw2NO5ODB7DxY8Ut03JWUZn9b3eG4K-ls8c8q_NWK5Aw0oAT0cB1xKPNuh_mTvflAI82grVWiG5vpr_ESERhvmJSFTSlz6NZIQ3iyTSFsPzoS8WTdXiKaU0LVYsB3Uz-T2dWbqE3XSVEvF4Lq3cI2K1A_FIXOgHy9KHiB9n4QDk1lTgPQ9Tu3nSST-zT6h?purpose=fullsize)
+
+Torus projection
+
+![Klein Bottle](https://images.openai.com/static-rsc-4/Vettik306W4a-koKo2OLjLdORzSl5aiCIdsfSb00xSNDS7HGXR9aChMstGvs6CfIeTYHobTQdwOHEtlqUZVLPEnyG3Q66GvYJ-uEh7e1O1jzOd7-FJoaCT0Fp_2C9p59myl23gKL2TmwNGZYNj7vMX0yu1wHihF1BhnHNBkQ74eRFU7wojlmw_cMMFvMnBp0?purpose=fullsize)
+
+Klein bottle
+
+![Adam Rosenbaum, Math198](https://images.openai.com/static-rsc-4/03Nsboph0ggDeroDM8HI0S0rmPgPJ6l2rolK0xPTo_OTvriaybT7BzOaFQbvaayHxXc17NlGl7aUvGSZI_9j4WSccqlIjUX_VOwI5f03UNupmWGq5TkMEYFkC9arse74Nw17liGoZdaIXxBwZ1zZ5f2Yb3yOITM3ehMUBLZkYM02s1_IzufOM5IEj8yFWnDj?purpose=fullsize)
+
+Hypercube projection
+
+!["Merkaba Star Tetrahedron Rainbow Sacred Geometry " Poster for Sale by h44k0n | Redbubble](https://images.openai.com/static-rsc-4/R6t-RoMjOpejFUSIVn43_ErvLP5L8vEpmRdjqZ2MM0t4RB0pRS2HCk7SSAEL9zJmVfudzXw0Gu4W5aHxcw-RN-U3XA6avOqHJIPd2-eKNfomAhm44Gh4y_2aAuXSRaLRbyH2NsiO5Cr5UCZ2JJ1cv18sv8siQIDRwWFDV_UGTGiJGeqbC087c48hOPlTaJx6?purpose=fullsize)
+
+Merkaba
+
+Support orthographic and perspective cameras, stereographic projection, spherical mapping, cylindrical mapping, toroidal mapping, rotations in four-dimensional coordinate planes and animated dimensional transitions.
+
+Allow each MOSS60 strand to control different spatial parameters, with independently adjustable mapping ranges.
+
+For example:
+
+* RED60 controls radial displacement.
+
+* BLUE60 controls angular displacement.
+
+* BLACK60 controls height or depth.
+
+These assignments remain configurable.
+
+### 12\. Application interface
+
+MOSS
+
+60
+
+GENESIS / 001
+
+2D
+
+R · RED60
+
+B · BLUE60
+
+K · BLACK60
+
+60 mapped + 1 guide
+
+Precision mode
+
+100%
+
+Proposed interface concept, not an implemented application.
+
+Use a professional CAD-style interface with an infinite canvas, collapsible toolbars, strand inspector, construction history, numerical terminal, layer manager, properties panel and timeline.
+
+Support touch gestures, stylus input, pinch zoom, mouse controls, keyboard shortcuts and full-screen presentation.
+
+Use red, blue and black as the primary visual identity. Provide contrasting outlines for BLACK60 when displayed on a black canvas.
+
+### 13\. Technical architecture
+
+Recommended implementation stack:
+
+| Component               | Technology                   |
+| ----------------------- | ---------------------------- |
+| Application             | React + TypeScript           |
+| Build system            | Vite                         |
+| Geometry kernel         | Dedicated TypeScript modules |
+| Precision diagrams      | SVG                          |
+| Large constructions     | Canvas / WebGL               |
+| 3D geometry             | Three.js                     |
+| State management        | Zustand                      |
+| Background calculations | Web Workers                  |
+| Local persistence       | IndexedDB                    |
+| Script editor           | CodeMirror                   |
+| Unit testing            | Vitest                       |
+| Interaction testing     | Playwright                   |
+| Deployment              | Vercel                       |
+| Offline operation       | Progressive Web App          |
+
+Suggested repository structure:
+
+```text
+moss60/
+├── src/
+│   ├── core/
+│   │   ├── strands/
+│   │   ├── geometry/
+│   │   ├── intersections/
+│   │   ├── topology/
+│   │   ├── precision/
+│   │   └── dependency-graph/
+│   ├── mathematics/
+│   │   ├── number-theory/
+│   │   ├── symmetry/
+│   │   ├── sequences/
+│   │   └── matrices/
+│   ├── construction/
+│   │   ├── compass/
+│   │   ├── lattice/
+│   │   ├── sacred-geometry/
+│   │   └── recursive-growth/
+│   ├── mapping/
+│   │   ├── radial/
+│   │   ├── chord/
+│   │   ├── spatial/
+│   │   ├── phase/
+│   │   └── fusion/
+│   ├── scripting/
+│   │   ├── lexer/
+│   │   ├── parser/
+│   │   ├── interpreter/
+│   │   └── debugger/
+│   ├── renderers/
+│   │   ├── svg/
+│   │   ├── canvas/
+│   │   └── three/
+│   ├── workers/
+│   ├── analysis/
+│   ├── exporters/
+│   ├── storage/
+│   ├── studio/
+│   └── tests/
+└── public/
+```
+
+Keep the mathematical kernel independent of React and the rendering system. The same kernel should support future desktop applications, automated scripts and headless generation.
+
+### 14\. Export and fabrication laboratory
+
+Every design must be exportable as a genuine mathematical construction.
+
+| Format | Purpose                         |
+| ------ | ------------------------------- |
+| SVG    | Vector artwork                  |
+| PNG    | High-resolution images          |
+| PDF    | Printable construction guides   |
+| DXF    | CAD and fabrication             |
+| STL    | Derived printable 3D meshes     |
+| GLB    | Interactive 3D models           |
+| JSON   | Complete project state          |
+| CSV    | Numerical and intersection data |
+| MGS    | Editable construction script    |
+| GIF    | Construction animations         |
+| MP4    | Video animations                |
+| HPGL   | Plotter artwork                 |
+
+SVG exports must retain actual circles, paths and geometric coordinates wherever possible rather than rasterising the artwork.
+
+Project exports must preserve all source strands, mapping parameters, geometry dependencies, construction rules and transformation history.
+
+### 15\. Mathematical integrity and acceptance tests
+
+### Engineering verification checklist
+
+0/20
+
+All three source strands contain exactly 60 digits.
+
+All three source digit sums equal 280.
+
+Each strand retains its 28 complementary and two zero–zero opposite pairs.
+
+Leading zeros survive import and export.
+
+Seed of Life contains exactly seven unique circles.
+
+Basic Flower of Life contains exactly 19 equal circles.
+
+The extended fourth-ring lattice contains 61 circles.
+
+The MOSS60 lattice contains 60 mapped circles and a separate origin.
+
+All 60 digits map to unique lattice centres.
+
+Opposite-pair positions are geometrically diametric.
+
+Fruit of Life contains 13 circles in its tangent configuration.
+
+Metatron's Cube contains 78 unique centre-to-centre segments.
+
+Coincident intersection nodes are deduplicated.
+
+Circle tangencies produce one intersection.
+
+Recursive execution respects resource limits.
+
+Every transformation is reversible.
+
+Exporting and reopening reproduces the same geometry.
+
+Identical scripts produce identical constructions.
+
+No source strand can be modified through the editor.
+
+Mobile, keyboard and reduced-motion modes function correctly.
+
+### 16\. Development roadmap
+
+01
+
+Genesis
+
+Immutable MOSS60 data, geometry primitives, precision canvas and project storage.
+
+02
+
+Seed
+
+Compass, straightedge, intersection detection, snapping and construction history.
+
+03
+
+Flower
+
+Lattice expansion, traditional sacred geometry presets and 60-circle indexing.
+
+04
+
+Fruit
+
+Numerical mapping, strand overlays, phase offsets and mathematical analysis.
+
+05
+
+Fusion
+
+Cross-strand operations, boolean geometry, region extraction and recursive growth.
+
+06
+
+Recursion
+
+MOSS Geometry Script, interpreter, debugger and procedural construction.
+
+07
+
+Dimension
+
+3D and 4D projections, surfaces, solids and animation.
+
+08
+
+Manifestation
+
+Professional exports, fabrication, offline installation and production testing.
+
+The intersection engine, immutable numerical core and 60-circle lattice are the highest priorities. Advanced dimensional features should not delay their implementation.
+
+The technical stack, scripting syntax and numerical mapping functions above are proposed engineering decisions. The arithmetic properties of the supplied strands have been verified; the full application has not yet been implemented or tested.
+
+### MOSS60
+
+RECURSIVE GEOMETRY LABORATORY
+
+BLUE $NAKE STUDIO
+
+The number becomes the point. The point becomes the circle. The circle becomes the intersection. The intersection becomes the next origin.
+
+The construction never needs to end.
