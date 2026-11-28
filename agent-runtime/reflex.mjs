@@ -1,5 +1,5 @@
 // MOSS60 REFLEX v0.7 — deterministic, read-only historical screening.
-import {validate} from "./runtime.mjs";
+import {validate} from "./core.mjs";
 function createReflex(validate){
  const clamp=x=>Math.max(0,Math.min(1,x));
  const norm=x=>x.trim().toLowerCase().replace(/\s+/g," ");
