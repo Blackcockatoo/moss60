@@ -1,6 +1,6 @@
 // MNEMOSYNE — protected associative memory.
 import {prism} from "./prism.mjs";
-import {validate} from "./runtime.mjs";
+import {validate} from "./core.mjs";
 function createMnemosyne({compile,validate}){
  const norm=(v,max=120)=>{if(typeof v!=="string"||!v.trim()||v.length>max)throw Error("Invalid text");return v.trim().toLowerCase().replace(/\s+/g," ")};
  const fields=(v,required,optional=[])=>{if(!v||typeof v!=="object"||Array.isArray(v)||required.some(k=>!Object.hasOwn(v,k))||Object.keys(v).some(k=>![...required,...optional].includes(k)))throw Error("Invalid fields")};
