@@ -47,7 +47,7 @@ test("only reviewed protected outcomes affect learning, including revocation and
  assert.equal(r.replay({domain:"engineering"}).adaptive.n,0);
  const next=reopen();assert.equal(next.rehearse(scenario).selected,"Direct");
  next.write("revoke",{id,operator:"operator",reason:"Outcome invalidated"});assert.equal(next.rehearse(scenario).selected,"Canary");
- assert.throws(()=>callProtected(next,"submit",outcome));assert.equal(PROTECTED_TOOLS.length,8);
+ assert.throws(()=>callProtected(next,"submit",outcome));assert.equal(PROTECTED_TOOLS.length,10);
 }));
 test("read-only opening and HMAC integrity, anchor detects truncation",()=>fixture(({r,path,clock})=>{
  const id=r.write("submit",claim(clock)).id;approve(r,id);
