@@ -37,7 +37,8 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
    const d=domain.trim().toLowerCase().replace(/\s+/g," ");
    return read((s,head,events)=>{
     let baselineN=0,adaptiveN=0,baselineReward=0,adaptiveReward=0,n=0;
-    for(const c of s.claims.values())if(c.kind==="outcome"&&c.status==="trusted"&&c.domain===d){
+    const eligible=[...s.claims.values()].filter(c=>c.kind==="outcome"&&c.status==="trusted"&&c.domain===d);
+    for(const c of eligible.slice(-100)){
      const decision=s.decisions.get(c.subject),i=events.findIndex(e=>e.type==="decision"&&e.payload.id===decision.id);
      // Use event order as well as timestamp to exclude later same-millisecond approvals.
      const past=policy.project(events.slice(0,i),decision.created);
@@ -45,7 +46,7 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
      n++;if(normalize(r.baseline)===path){baselineN++;baselineReward+=c.value}
      if(normalize(r.selected)===path){adaptiveN++;adaptiveReward+=c.value}
     }
-    return {n,baseline:{n:baselineN,mean:baselineN?baselineReward/baselineN:null},adaptive:{n:adaptiveN,mean:adaptiveN?adaptiveReward/adaptiveN:null},warning:"Current trusted outcomes only; prior recommendations use the evidence available at decision time. Observational agreement, not causal performance."}
+    return {n,eligibleTotal:eligible.length,truncated:eligible.length>100,baseline:{n:baselineN,mean:baselineN?baselineReward/baselineN:null},adaptive:{n:adaptiveN,mean:adaptiveN?adaptiveReward/adaptiveN:null},warning:"Current trusted outcomes only; prior recommendations use the evidence available at decision time. Observational agreement, not causal performance."}
    })
   }
   return {write,integrity,audit,inspect,recall,rehearse,replay,close:()=>db.close()};
