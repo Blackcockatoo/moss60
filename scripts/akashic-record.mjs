@@ -1,0 +1,316 @@
+import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { parseArgs } from "node:util";
+import { strategyReplay } from "./akashic-replay.mjs";
+
+export const recordUsage = `  record <decision.json> [--log <file>]
+  outcome <id> <outcome.json> [--log <file>]
+  recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--log <file>]
+  handover <id> [--format json|markdown] [--log <file>]
+  replay <id> [--seed <integer>] [--rules <strategies.json>] [--log <file>]`;
+
+const format = "moss60-akashic-record";
+const commands = {
+  record: { count: 1, options: {} },
+  outcome: { count: 2, options: {} },
+  recall: { count: 1, options: { project: "string", subsystem: "string", before: "string" } },
+  handover: { count: 1, options: { format: "string" } },
+  replay: { count: 1, options: { seed: "string", rules: "string" } },
+};
+
+function required(value, name) {
+  if (typeof value !== "string" || !value.trim())
+    throw new Error(`${name} must be a nonempty string.`);
+  return value.trim();
+}
+
+function timestamp(value, name) {
+  const iso = required(value, name);
+  const parts = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{3}))?Z$/.exec(iso);
+  const date = new Date(iso);
+  if (
+    !parts ||
+    !Number.isFinite(+date) ||
+    date.toISOString() !== `${parts[1]}.${parts[2] ?? "000"}Z`
+  ) {
+    throw new Error(`${name} must be a UTC ISO timestamp, e.g. 2026-11-28T00:00:00Z.`);
+  }
+  return date.toISOString();
+}
+
+function decisionData(input, cutoff) {
+  const { project, subsystem, symptom, red, blue, black } = input ?? {};
+  if (!Array.isArray(red?.evidence) || !red.evidence.length)
+    throw new Error("RED60 needs at least one evidence item.");
+  if (!Array.isArray(blue?.options) || !blue.options.length)
+    throw new Error("BLUE60 needs at least one option.");
+  return {
+    project: required(project, "project"),
+    subsystem: required(subsystem, "subsystem"),
+    symptom: required(symptom, "symptom"),
+    red: {
+      evidence: red.evidence.map((item) => {
+        const availableAt = timestamp(item?.availableAt, "evidence availableAt");
+        if (availableAt > cutoff)
+          throw new Error("Evidence must already be available when recording a decision.");
+        return {
+          observation: required(item?.observation, "observation"),
+          source: required(item?.source, "source"),
+          availableAt,
+        };
+      }),
+    },
+    blue: {
+      forecast: required(blue.forecast, "forecast"),
+      options: blue.options.map((item) => required(item, "option")),
+      switchTrigger: required(blue.switchTrigger, "switchTrigger"),
+    },
+    black: {
+      decision: required(black?.decision, "decision"),
+      nextCheck: required(black?.nextCheck, "nextCheck"),
+    },
+  };
+}
+
+function loadLog(path) {
+  let raw;
+  try {
+    raw = readFileSync(path, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  if (raw.length && !raw.endsWith("\n"))
+    throw new Error("The record log has an incomplete final line.");
+  return raw.split(/\r?\n/).flatMap((line, index) => {
+    if (!line.trim()) return [];
+    try {
+      const entry = JSON.parse(line);
+      if (
+        entry?.format !== format ||
+        entry.version !== 1 ||
+        !["decision", "outcome"].includes(entry.type)
+      ) {
+        throw new Error("Unsupported entry");
+      }
+      return [entry];
+    } catch (error) {
+      throw new Error(`Invalid record log at line ${index + 1}: ${error.message}`);
+    }
+  });
+}
+
+function save(path, entry) {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  appendFileSync(path, `${JSON.stringify(entry)}\n`, { mode: 0o600, flush: true });
+  return entry;
+}
+
+const stopWords = new Set([
+  "about",
+  "after",
+  "again",
+  "and",
+  "are",
+  "been",
+  "but",
+  "does",
+  "doing",
+  "for",
+  "from",
+  "have",
+  "into",
+  "just",
+  "only",
+  "some",
+  "that",
+  "the",
+  "their",
+  "them",
+  "there",
+  "these",
+  "they",
+  "this",
+  "what",
+  "when",
+  "where",
+  "while",
+  "which",
+  "with",
+  "work",
+  "works",
+]);
+
+function tokens(value) {
+  return new Set(
+    (value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((word) => !stopWords.has(word)),
+  );
+}
+
+function relevant(entries, query, project, subsystem, before) {
+  const terms = tokens(query);
+  if (terms.size < 3) return [];
+  const results = [];
+  for (const record of entries) {
+    if (
+      record.type !== "decision" ||
+      record.recordedAt > before ||
+      record.project.toLowerCase() !== project
+    )
+      continue;
+    if (subsystem && record.subsystem.toLowerCase() !== subsystem) continue;
+    const headline = tokens(record.symptom);
+    const sourceTerms = tokens(record.red.evidence.map(({ observation }) => observation).join(" "));
+    const matches = [...terms].filter((term) => headline.has(term) || sourceTerms.has(term));
+    const headlineMatches = matches.filter((term) => headline.has(term)).length;
+    if (matches.length < Math.max(2, Math.ceil(terms.size * 0.45)) || headlineMatches === 0)
+      continue;
+    const score = (2 * headlineMatches + matches.length) / terms.size;
+    results.push({ score, matchedTerms: matches, record });
+  }
+  return results
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.record.recordedAt.localeCompare(a.record.recordedAt) ||
+        a.record.id.localeCompare(b.record.id),
+    )
+    .slice(0, 3)
+    .map(({ matchedTerms, record }) => ({
+      reason: `Matched ${matchedTerms.join(", ")} in ${record.project} / ${record.subsystem}.`,
+      record,
+      outcomes: outcomesFor(entries, record.id, before),
+    }));
+}
+
+function outcomesFor(entries, id, before) {
+  return entries.filter(
+    (entry) => entry.type === "outcome" && entry.decisionId === id && entry.recordedAt <= before,
+  );
+}
+
+function markdown({ record, outcomes }) {
+  const { id, project, subsystem, symptom, red, blue, black, recordedAt } = record;
+  return [
+    `# Decision handover · ${project} / ${subsystem}`,
+    `Record ${id} · ${recordedAt}`,
+    "",
+    symptom,
+    "",
+    "## RED60 · Evidence",
+    ...red.evidence.map(
+      (item) => `- ${item.observation} (${item.availableAt}). Source — ${item.source}`,
+    ),
+    "",
+    "## BLUE60 · Forecast",
+    blue.forecast,
+    "",
+    ...blue.options.map((option) => `- ${option}`),
+    "",
+    `**Switch trigger** — ${blue.switchTrigger}`,
+    "",
+    "## BLACK60 · Decision",
+    black.decision,
+    "",
+    `**Next check** — ${black.nextCheck}`,
+    "",
+    ...outcomes.map(
+      ({ recordedAt: at, summary, switchedAt }) =>
+        `- Outcome recorded ${at}${switchedAt ? ` (switched ${switchedAt})` : ""}. ${summary}`,
+    ),
+  ]
+    .join("\n")
+    .trimEnd();
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+export function runRecordCommand(command, args) {
+  if (!Object.hasOwn(commands, command)) return undefined;
+  const spec = commands[command];
+  const options = Object.fromEntries(
+    Object.entries({ log: "string", ...spec.options }).map(([key, type]) => [key, { type }]),
+  );
+  const { values, positionals } = parseArgs({ args, options, allowPositionals: true });
+  if (positionals.length !== spec.count)
+    throw new Error(`Wrong number of arguments for ${command}. Use '--help'.`);
+
+  const path = required(
+    values.log ?? process.env.MOSS60_RECORD_FILE ?? join(homedir(), ".moss60", "decisions.jsonl"),
+    "log",
+  );
+  const now = new Date().toISOString();
+  const [first, second] = positionals;
+  const event = { format, version: 1, recordedAt: now, id: randomUUID() };
+  const entries = loadLog(path);
+  if (command === "record") {
+    return JSON.stringify(
+      save(path, { ...event, type: "decision", ...decisionData(readJson(first), now) }),
+      null,
+      2,
+    );
+  }
+
+  if (command === "recall") {
+    const project = required(values.project, "--project").toLowerCase();
+    const subsystem =
+      values.subsystem === undefined
+        ? undefined
+        : required(values.subsystem, "--subsystem").toLowerCase();
+    const before = values.before === undefined ? now : timestamp(values.before, "--before");
+    return JSON.stringify(
+      {
+        format: "moss60-akashic-recall",
+        version: 1,
+        matches: relevant(entries, first, project, subsystem, before),
+      },
+      null,
+      2,
+    );
+  }
+
+  const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
+  if (!record) throw new Error(`Decision ${first} was not found.`);
+  if (command === "outcome") {
+    const input = readJson(second);
+    const summary = required(input?.summary, "summary");
+    const switchedAt =
+      input.switchedAt === undefined ? undefined : timestamp(input.switchedAt, "switchedAt");
+    if (
+      now < record.recordedAt ||
+      (switchedAt && (switchedAt < record.recordedAt || switchedAt > now))
+    ) {
+      throw new Error(
+        "The outcome and any switch must be at or after the decision time, and at or before now.",
+      );
+    }
+    return JSON.stringify(
+      save(path, { ...event, type: "outcome", decisionId: first, summary, switchedAt }),
+      null,
+      2,
+    );
+  }
+
+  if (command === "handover") {
+    if (![undefined, "json", "markdown"].includes(values.format))
+      throw new Error("Handover format must be json or markdown.");
+    const handover = {
+      format: "moss60-akashic-handover",
+      version: 1,
+      record,
+      outcomes: outcomesFor(entries, first, now),
+    };
+    return values.format === "markdown" ? markdown(handover) : JSON.stringify(handover, null, 2);
+  }
+
+  const rawSeed = values.seed ?? "60";
+  const seed = Number(rawSeed);
+  if (!/^\d+$/.test(rawSeed) || seed > 0xffffffff)
+    throw new Error("Seed must be an integer from 0 to 4294967295.");
+  const rules = values.rules === undefined ? undefined : readJson(values.rules);
+  return JSON.stringify(strategyReplay(record, seed, rules), null, 2);
+}

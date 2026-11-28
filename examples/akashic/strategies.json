@@ -1,0 +1,14 @@
+[
+  {
+    "name": "wait-for-more-evidence",
+    "switchAtPressure": 8,
+    "switchBelowEvidence": 2,
+    "maxSwitchCost": 5
+  },
+  {
+    "name": "start-the-fallback-earlier",
+    "switchAtPressure": 6,
+    "switchBelowEvidence": 4,
+    "maxSwitchCost": 5
+  }
+]

@@ -1,0 +1,3 @@
+{
+  "summary": "In this fixture, the main screen never dispatched the expression event. Connecting that event resolved the symptom."
+}
