@@ -5,10 +5,12 @@ import {homedir} from "node:os";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createInterface} from "node:readline";
+import {readFileSync} from "node:fs";
+import {registry,verifyEnvelope,prepareContribution,councilReport} from "./synapse.mjs";
 import {immunePolicy} from "./immune.mjs";
 import {TOOLS,traverse,strandSummary} from "./runtime.mjs";
-export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),key,anchor=null,readOnly=false,clock=()=>new Date().toISOString()}={}){
- const policy=immunePolicy(key),db=new DatabaseSync(path,{readOnly});
+export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),key,anchor=null,readOnly=false,agentRegistry=null,clock=()=>new Date().toISOString()}={}){
+ const policy=immunePolicy(key),reg=agentRegistry?registry(agentRegistry):null,db=new DatabaseSync(path,{readOnly});
  try{
   db.exec("PRAGMA busy_timeout=5000;");
   if(!readOnly)db.exec("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS immune_events(seq INTEGER PRIMARY KEY,at TEXT NOT NULL,type TEXT NOT NULL,payload TEXT NOT NULL,prev TEXT NOT NULL,hash TEXT NOT NULL)");
@@ -26,6 +28,20 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
     db.exec("COMMIT");return {event:e.type,id:p.payload.id,head:{seq:e.seq,hash:e.hash},...(action==="decision"?{recommendation:p.payload.recommendation}:{})};
    }catch(e){db.exec("ROLLBACK");throw e}
   }
+  function writeSigned(envelope){
+   if(readOnly||!reg)throw Error("Signed ingress unavailable");
+   db.exec("BEGIN IMMEDIATE");
+   try{
+    const {events,at}=checked(),{agent,proof}=verifyEnvelope(reg,envelope,at);
+    if(events.some(e=>e.payload.synapse?.agent===proof.agent&&e.payload.synapse?.nonce===proof.nonce))throw Error("Envelope replay");
+    const s=state(events,at),id=randomUUID(),contribution=prepareContribution(s,agent,envelope,id);
+    const p=contribution.action==="council"?{type:"council",payload:contribution.payload}:policy.prepare(s,contribution.action,contribution.input,at,id);
+    const event=policy.makeEvent(events,p.type,{...p.payload,synapse:proof},at);
+    db.prepare("INSERT INTO immune_events VALUES(?,?,?,?,?,?)").run(event.seq,event.at,event.type,JSON.stringify(event.payload),event.prev,event.hash);
+    db.exec("COMMIT");return {event:event.type,id:p.payload.id,head:{seq:event.seq,hash:event.hash}};
+   }catch(e){db.exec("ROLLBACK");throw e}
+  }
+  function council({decisionId}){if(!reg)throw Error("Agent registry required");return read(s=>councilReport(s,decisionId,reg))}
   function read(fn){const {events,at,head}=checked();return fn(state(events,at),head,events)}
   function integrity(){return read((s,head)=>({ok:true,head,anchorPresent:anchor!==null,asOf:s.asOf,warning:"HMAC chain verifies against configured key and optional external checkpoint; not a truth guarantee."}))}
   function audit(){return read((s,head)=>({...policy.audit(s),head}))}
@@ -49,7 +65,7 @@ export function openProtected({path=join(homedir(),".moss60-protected.sqlite"),k
     return {n,eligibleTotal:eligible.length,truncated:eligible.length>100,baseline:{n:baselineN,mean:baselineN?baselineReward/baselineN:null},adaptive:{n:adaptiveN,mean:adaptiveN?adaptiveReward/adaptiveN:null},warning:"Current trusted outcomes only; prior recommendations use the evidence available at decision time. Observational agreement, not causal performance."}
    })
   }
-  return {write,integrity,audit,inspect,recall,rehearse,replay,close:()=>db.close()};
+  return {write,writeSigned,council,integrity,audit,inspect,recall,rehearse,replay,close:()=>db.close()};
  }catch(e){db.close();throw e}
 }
 const schema=(properties,required=Object.keys(properties))=>({type:"object",properties,required,additionalProperties:false});
@@ -88,11 +104,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  let r;
  try{
   const command=process.argv[2]||"audit",anchor=process.env.MOSS60_IMMUNE_ANCHOR?JSON.parse(process.env.MOSS60_IMMUNE_ANCHOR):null;
-  r=openProtected({path:process.env.MOSS60_IMMUNE_DB||join(homedir(),".moss60-protected.sqlite"),key:process.env.MOSS60_IMMUNE_KEY,anchor,readOnly:command==="--stdio"});
+  r=openProtected({path:process.env.MOSS60_IMMUNE_DB||join(homedir(),".moss60-protected.sqlite"),key:process.env.MOSS60_IMMUNE_KEY,anchor,agentRegistry:process.env.MOSS60_AGENT_REGISTRY?JSON.parse(readFileSync(process.env.MOSS60_AGENT_REGISTRY,"utf8")):null,readOnly:command==="--stdio"});
   if(command==="--stdio")protectedStdio(r);
   else{
-   const input=process.argv[3]===undefined?{}:JSON.parse(process.argv[3]);
-   const value=["decision","submit","review","revoke"].includes(command)?r.write(command,input):command==="audit"?r.audit():command==="inspect"?r.inspect(input):command==="integrity"?r.integrity():command==="recall"?r.recall(input):command==="rehearse"?r.rehearse(input):command==="replay"?r.replay(input):(()=>{throw Error("Unknown command")})();
+   const input=process.argv[3]==="-"?JSON.parse(readFileSync(0,"utf8")):process.argv[3]===undefined?{}:JSON.parse(process.argv[3]);
+   const value=command==="signed"?r.writeSigned(input):command==="council"?r.council(input):["decision","submit","review","revoke"].includes(command)?r.write(command,input):command==="audit"?r.audit():command==="inspect"?r.inspect(input):command==="integrity"?r.integrity():command==="recall"?r.recall(input):command==="rehearse"?r.rehearse(input):command==="replay"?r.replay(input):(()=>{throw Error("Unknown command")})();
    process.stdout.write(JSON.stringify(value,null,2)+"\n");r.close()
   }
  }catch(e){if(r)r.close();console.error(e.message);process.exitCode=1}
