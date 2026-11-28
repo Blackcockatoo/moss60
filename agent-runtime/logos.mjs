@@ -1,5 +1,5 @@
 // LOGOS — bounded, snapshot-consistent metacognitive orchestration.
-import {validate} from "./runtime.mjs";
+import {validate} from "./core.mjs";
 import {prism} from "./prism.mjs";
 import {reflex} from "./reflex.mjs";
 import {mnemosyne} from "./mnemosyne.mjs";
