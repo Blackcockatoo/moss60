@@ -24,9 +24,10 @@ function createImmune({digest,validate,evaluate}){
   return {...e,hash:digest(JSON.stringify([e.seq,e.at,e.type,e.payload,e.prev]))}
  }
  function project(events,asOf,anchor=null){
-  verify(events,anchor);asOf=iso(asOf);const claims=new Map(),decisions=new Map();
+  verify(events,anchor);asOf=iso(asOf);const claims=new Map(),decisions=new Map(),council=[];
   for(const e of events){if(e.at>asOf)break;const p=e.payload;
    switch(e.type){
+    case "council":council.push(p);break;
     case "decision":decisions.set(p.id,{...p,created:e.at});break;
     case "submit":claims.set(p.id,{...p,submitted:e.at,reviews:[],revoked:null});break;
     case "review":{const c=claims.get(p.id);if(!c)throw Error("Missing claim");c.reviews.push({...p,at:e.at});break}
@@ -47,7 +48,7 @@ function createImmune({digest,validate,evaluate}){
     if(c.dependencies.some(id=>claims.get(id)?.status!=="trusted"))c.status="dependency-blocked";
     else {const key=group(c);if(accepted.has(key))c.status="duplicate";else{c.status="trusted";accepted.set(key,c.id)}}
   }
-  return {claims,decisions,asOf};
+  return {claims,decisions,council,asOf};
  }
  function prepare(state,action,input,at,id){
   if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid request");
