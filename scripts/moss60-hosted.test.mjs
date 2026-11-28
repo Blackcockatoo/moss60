@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import {readFile} from "node:fs/promises";
+import {createHostedHandler} from "../agent-runtime/hosted.mjs";
+import {AXES} from "../agent-runtime/core.mjs";
+import {generateKeyPairSync} from "node:crypto";
+import {signEnvelope} from "../agent-runtime/synapse.mjs";
+const env={MOSS60_DATABASE_URL:"postgres://test",MOSS60_IMMUNE_KEY:"ac".repeat(32),MOSS60_READ_TOKEN:"r".repeat(40),MOSS60_OPERATOR_TOKEN:"o".repeat(40),MOSS60_INGRESS_TOKEN:"i".repeat(40)};
+const scenario={domain:"engineering",title:"Recovery",severity:.5,brief:Object.fromEntries(AXES.map(a=>[a,"Fixture"])),options:[{name:"Canary",allowed:true,benefit:.8,evidence:.8,risk:.2,cost:.2},{name:"Direct",allowed:false,benefit:1,evidence:1,risk:0,cost:0}]};
+const req=(x,token,headers={})=>new Request("https://example.test/api/moss60",{method:"POST",headers:{"content-type":"application/json",...(token?{authorization:"Bearer "+token}:{}),...headers},body:JSON.stringify(x)});
+test("hosted status, auth separation and limits before connecting to database",async()=>{
+ const handler=createHostedHandler({env,poolFor:()=>{throw Error("Unexpected database access")}});
+ const get=await handler(new Request("https://example.test/api/moss60"));
+ assert.equal(get.status,200);assert.equal((await get.json()).tools,18);
+ assert.equal((await handler(req({action:"tools/list"}))).status,401);
+ assert.equal((await handler(req({action:"operator/write",name:"decision",input:scenario},env.MOSS60_READ_TOKEN))).status,403);
+ assert.equal((await handler(req({action:"tools/list"},env.MOSS60_INGRESS_TOKEN))).status,403);
+ assert.equal((await handler(req({action:"signed",input:{}},env.MOSS60_READ_TOKEN))).status,403);
+ assert.equal((await handler(req({action:"tools/list"},env.MOSS60_READ_TOKEN))).status,200);
+ assert.equal((await handler(req({action:"tools/list"},env.MOSS60_READ_TOKEN,{"content-type":"text/plain"}))).status,415);
+ assert.equal((await handler(req({action:"tools/list",padding:"x".repeat(66000)},env.MOSS60_READ_TOKEN))).status,413);
+ assert.equal((await createHostedHandler({env:{}})(req({action:"tools/list"},env.MOSS60_READ_TOKEN))).status,503);
+});
+test("Postgres persistence, concurrent appends, signed replay and tamper rejection",{skip:!process.env.MOSS60_TEST_DATABASE_URL},async()=>{
+ const pool=new pg.Pool({connectionString:process.env.MOSS60_TEST_DATABASE_URL,max:4});
+ const {publicKey,privateKey}=generateKeyPairSync("ed25519");
+ const registry={audience:"cloud-test",agents:[{id:"red",role:"red",sourceGroup:"source",publicKey:publicKey.export({type:"spki",format:"pem"}),domains:["engineering"],permissions:["submit"]}]};
+ const config={...env,MOSS60_AGENT_REGISTRY_JSON:JSON.stringify(registry)};
+ const open=()=>createHostedHandler({env:config,poolFor:()=>pool});
+ let handler=open();
+ const call=(name,args={})=>handler(req({action:"tools/call",name,arguments:args},env.MOSS60_READ_TOKEN));
+ const write=(name,input)=>handler(req({action:"operator/write",name,input},env.MOSS60_OPERATOR_TOKEN));
+ try{
+  await pool.query(await readFile(new URL("../agent-runtime/cloud-schema.sql",import.meta.url),"utf8"));
+  await pool.query("TRUNCATE moss60_cloud_events");
+  const responses=await Promise.all([write("decision",scenario),write("decision",scenario)]);
+  assert.deepEqual(responses.map(r=>r.status),[201,201]);
+  handler=open();
+  const integrity=await (await call("moss_integrity")).json();assert.equal(integrity.result.head.seq,2);
+  const logos=await (await call("moss_logos",{scenario,mode:"deep"})).json();assert.equal(logos.result.recommendation,"Canary");
+  const at=new Date().toISOString(),envelope=signEnvelope({audience:"cloud-test",agent:"red",action:"submit",body:{kind:"fact",domain:"engineering",subject:"service",value:true,reference:"fixture",observedAt:at,expiresAt:"2099-01-01T00:00:00.000Z"},privateKey:privateKey.export({type:"pkcs8",format:"pem"})});
+  const signed=()=>handler(req({action:"signed",input:envelope},env.MOSS60_INGRESS_TOKEN));
+  const first=await signed();assert.equal(first.status,201);const {id}=await first.json();
+  assert.equal((await signed()).status,409);
+  const empty=await (await call("moss_memory",{domain:"engineering"})).json();assert.equal(empty.result.records.length,0);
+  for(const reviewer of ["a","b"])assert.equal((await write("review",{id,reviewer,sourceGroup:reviewer,reference:"fixture",verdict:"approve"})).status,201);
+  const memory=await (await call("moss_memory",{domain:"engineering"})).json();assert.equal(memory.result.records.length,1);
+  await pool.query("UPDATE moss60_cloud_events SET payload='{}' WHERE seq=1");
+  assert.equal((await call("moss_integrity")).status,503);
+ }finally{await pool.end()}
+});
