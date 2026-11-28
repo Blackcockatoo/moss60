@@ -1,0 +1,44 @@
+{
+  "title": "Why does Geometry stay still?",
+  "budget": 5,
+  "rollbackCost": 8,
+  "defaultHypothesis": "dispatch-missing",
+  "hypotheses": [
+    {
+      "id": "dispatch-missing",
+      "statement": "The main screen never dispatches the expression event."
+    },
+    {
+      "id": "frame-stalled",
+      "statement": "The event is dispatched but the renderer never advances a frame."
+    }
+  ],
+  "probes": [
+    {
+      "id": "visual-check",
+      "question": "Watch one interaction and record whether the pet visibly moves.",
+      "cost": 1,
+      "reversible": true,
+      "outcomes": ["still", "moving"],
+      "predictions": { "dispatch-missing": ["still"], "frame-stalled": ["still"] }
+    },
+    {
+      "id": "trace-event-and-frame",
+      "question": "In one reproduction, trace the main screen's expression event and the renderer's first frame.",
+      "cost": 2,
+      "visibility": 4,
+      "reversible": true,
+      "outcomes": ["no-event", "event-only", "event-and-frame"],
+      "predictions": { "dispatch-missing": ["no-event"], "frame-stalled": ["event-only"] }
+    },
+    {
+      "id": "playback-profile",
+      "question": "Collect a playback profile that marks both expression events and frame advances.",
+      "cost": 4,
+      "visibility": 7,
+      "reversible": true,
+      "outcomes": ["no-event", "event-only", "event-and-frame"],
+      "predictions": { "dispatch-missing": ["no-event"], "frame-stalled": ["event-only"] }
+    }
+  ]
+}

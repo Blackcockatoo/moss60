@@ -1,0 +1,37 @@
+{
+  "title": "Should we reconsider offline edits across two tabs?",
+  "budget": 5,
+  "rollbackCost": 12,
+  "defaultHypothesis": "last-write-wins",
+  "hypotheses": [
+    {
+      "id": "last-write-wins",
+      "statement": "Concurrent writes to the same save can overwrite another tab's change."
+    },
+    {
+      "id": "both-changes-retained",
+      "statement": "The current persistence path retains both edits in this reproduction."
+    }
+  ],
+  "probes": [
+    {
+      "id": "two-tab-restore",
+      "question": "Use a disposable profile. Start two tabs from the same save, make distinct offline edits, reconnect, reload both tabs and compare the restored changes.",
+      "cost": 4,
+      "visibility": 4,
+      "reversible": true,
+      "outcomes": ["edit-lost", "both-retained"],
+      "predictions": {
+        "last-write-wins": ["edit-lost"],
+        "both-changes-retained": ["both-retained"]
+      }
+    }
+  ],
+  "parked": [
+    {
+      "id": "offline-edits",
+      "plan": "Reconsider enabling offline edits across simultaneous tabs.",
+      "revisitWhen": { "probe": "two-tab-restore", "outcome": "both-retained" }
+    }
+  ]
+}
