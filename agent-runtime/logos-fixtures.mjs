@@ -1,5 +1,5 @@
 // Public synthetic fixtures; no operational ledger or real user data.
-import {AXES} from "./runtime.mjs";
+import {AXES} from "./core.mjs";
 const option=(name,allowed,benefit,evidence,risk,cost)=>({name,allowed,benefit,evidence,risk,cost});
 const scenario=(title,options,objective)=>({domain:"synthetic-benchmark",title,severity:.6,brief:{...Object.fromEntries(AXES.map(a=>[a,"Synthetic fixture"])),OBJECTIVE:objective,CONSTRAINT:"Only explicitly allowed options; ordering dependencies must be satisfiable."},options});
 const cycle={nodes:[{id:"a",glyph:"PLAN"},{id:"b",glyph:"TACTIC"}],edges:[{from:"a",to:"b",relation:"requires"},{from:"b",to:"a",relation:"requires"}]};
