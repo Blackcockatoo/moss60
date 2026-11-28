@@ -5,6 +5,8 @@ import { createServer } from "node:http";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline";
+import { homedir } from "node:os";
+import { join } from "node:path";
 export const AXES=["INTENTION","OBJECTIVE","STRATEGY","PLAN","TACTIC","RISK","CONSTRAINT","ASSUMPTION","PRINCIPLE"];
 export const CATEGORIES=["dependency","assumption","cost","execution","evidence","constraint","other"];
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -43,7 +45,7 @@ export function evaluate(raw,history=[]){
 }
 const terms=s=>new Set(norm(s).split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2));
 function similarity(a,b){const x=terms(a),y=terms(b);return [...x].filter(t=>y.has(t)).length/(new Set([...x,...y]).size||1)}
-export function openRuntime(path="moss60-memory.sqlite"){
+export function openRuntime(path=join(homedir(),".moss60-memory.sqlite")){
   const db=new DatabaseSync(path);
   db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS decisions(id TEXT PRIMARY KEY,created TEXT NOT NULL,domain TEXT NOT NULL,scenario TEXT NOT NULL,recommendation TEXT NOT NULL); CREATE TABLE IF NOT EXISTS outcomes(id TEXT PRIMARY KEY REFERENCES decisions(id),observed TEXT NOT NULL,pathway TEXT NOT NULL,reward REAL NOT NULL,category TEXT NOT NULL,notes TEXT NOT NULL); CREATE INDEX IF NOT EXISTS decisions_domain ON decisions(domain);");
   const history=(domain,cutoff="9999")=>db.prepare("SELECT d.id,d.domain,o.* FROM decisions d JOIN outcomes o USING(id) WHERE d.domain=? AND o.observed<? ORDER BY o.observed,d.id").all(norm(domain),cutoff);
@@ -95,8 +97,8 @@ export function serve(runtime,{token,host="127.0.0.1",port=6060}){
       if(req.method==="GET"&&req.url==="/v1/strands")return send(200,strandSummary());
       if(req.method!=="POST")return send(404,{error:"Unknown endpoint"});
       if(!String(req.headers["content-type"]||"").startsWith("application/json"))return send(415,{error:"JSON required"});
-      let body="",bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>65536){send(413,{error:"Body too large"});return}body+=chunk.toString()}
-      const x=JSON.parse(body);
+      const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>65536){send(413,{error:"Body too large"});return}chunks.push(chunk)}
+      const x=JSON.parse(Buffer.concat(chunks).toString("utf8"));
       switch(req.url){
         case "/v1/rehearse":return send(200,runtime.rehearse(x));
         case "/v1/experience":return send(200,runtime.experience(x));
@@ -126,7 +128,7 @@ export function stdio(runtime){
  });lines.on("close",()=>runtime.close());
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const runtime=openRuntime(process.env.MOSS60_DB||"moss60-memory.sqlite");
+ const runtime=openRuntime(process.env.MOSS60_DB||join(homedir(),".moss60-memory.sqlite"));
  if(process.argv.includes("--stdio"))stdio(runtime);
  else {const server=serve(runtime,{token:process.env.MOSS60_TOKEN,port:Number(process.env.MOSS60_PORT||6060)});server.on("listening",()=>console.error("MOSS60 listening on loopback"));for(const sig of ["SIGTERM","SIGINT"])process.on(sig,()=>server.close(()=>{runtime.close();process.exit(0)}))}
 }
