@@ -48,6 +48,20 @@ node scripts/moss60.mjs replay "$id" --rules examples/akashic/strategies.json --
 - **Replay** includes the original decision and excludes outcome entries. It generates 60 MOSS60 scenarios, 60 seeded pseudorandom scenarios, and four explicit critical cases. Red controls time pressure, blue evidence quality, and black switch cost. With two rules, it reports their actions in rule-file order. Each rule continues until pressure reaches its threshold or evidence falls below its threshold, then switches if the cost fits its limit or escalates if it does not. `changedActions` counts disagreements on the same inputs. Use observed outcomes or a task-specific score to judge which strategy works better.
 - The default log is `~/.moss60/decisions.jsonl`. Override it with `--log` or `MOSS60_RECORD_FILE`. Keep working logs out of Git. The CLI only records the notes explicitly supplied to it and works locally without an external account.
 
+### Numerical plasticity
+
+After trying a recalled handover, record whether it helped or misled you. Use the query that surfaced it so the feedback applies to those shared cues.
+
+```sh
+node scripts/moss60.mjs learn "$id" 'animation runs in the lab but the main pet stays still' --result helped --log "$log"
+node scripts/moss60.mjs plasticity "$id" --log "$log"
+node scripts/moss60.mjs recall 'animation runs in the lab but the main pet stays still' --project MetaPet --static --log "$log"
+```
+
+Each shared cue has its own weight per decision. A stable hash assigns the cue to one of the 60 positions and reads three parameters from that position. RED60 sets the rate toward +1 after helpful feedback, BLUE60 sets the rate toward −1 after misleading feedback, and BLACK60 sets how much weight remains after a week. For digits `r`, `b` and `k`, the rates are `(r + 2) / 40` and `(b + 2) / 40`, and the weekly retention is `0.6 + k / 25`. Cue weights remain separate even if two words share a slot.
+
+Recall still requires a lexical match in the requested project and subsystem, when given. It adds the mean weight of the matching cues to the original score and omits a match if that mean reaches −0.65 or lower. Feedback updates are explicit and append-only. `plasticity` shows the current weights and parameters, `--static` runs the original ranking, and `--before` reconstructs the weights without using later feedback. Replay still contains the original decision.
+
 ### Measure whether recall helps
 
 Use ten held-out troubleshooting tasks, including lookalikes with different causes. In two fresh sessions per task, give the same task to the same model. Include recall results in one session. Keep the model blind to the expected diagnosis. Score the first check, final diagnosis and number of checks to reach it. The first milestone is at least three more correct first checks with recall and no drop in final diagnosis accuracy. The automated tests cover retrieval, abstention, and cutoff behaviour. The paired sessions measure the effect on the model's choices.

@@ -3,11 +3,14 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { cueWeights } from "./akashic-plasticity.mjs";
 import { strategyReplay } from "./akashic-replay.mjs";
 
 export const recordUsage = `  record <decision.json> [--log <file>]
   outcome <id> <outcome.json> [--log <file>]
-  recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--log <file>]
+  recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--log <file>]
+  learn <id> <query> --result helped|misled [--log <file>]
+  plasticity <id> [--before <timestamp>] [--log <file>]
   handover <id> [--format json|markdown] [--log <file>]
   replay <id> [--seed <integer>] [--rules <strategies.json>] [--log <file>]`;
 
@@ -15,7 +18,12 @@ const format = "moss60-akashic-record";
 const commands = {
   record: { count: 1, options: {} },
   outcome: { count: 2, options: {} },
-  recall: { count: 1, options: { project: "string", subsystem: "string", before: "string" } },
+  recall: {
+    count: 1,
+    options: { project: "string", subsystem: "string", before: "string", static: "boolean" },
+  },
+  learn: { count: 2, options: { result: "string" } },
+  plasticity: { count: 1, options: { before: "string" } },
   handover: { count: 1, options: { format: "string" } },
   replay: { count: 1, options: { seed: "string", rules: "string" } },
 };
@@ -91,9 +99,20 @@ function loadLog(path) {
       if (
         entry?.format !== format ||
         entry.version !== 1 ||
-        !["decision", "outcome"].includes(entry.type)
+        !["decision", "outcome", "feedback"].includes(entry.type)
       ) {
         throw new Error("Unsupported entry");
+      }
+      if (
+        entry.type === "feedback" &&
+        (!["helped", "misled"].includes(entry.result) ||
+          !Array.isArray(entry.cues) ||
+          !entry.cues.length ||
+          new Set(entry.cues).size !== entry.cues.length ||
+          !entry.cues.every((cue) => typeof cue === "string" && /^[\p{L}\p{N}]{3,}$/u.test(cue)) ||
+          timestamp(entry.recordedAt, "feedback timestamp") !== entry.recordedAt)
+      ) {
+        throw new Error("Invalid feedback entry");
       }
       return [entry];
     } catch (error) {
@@ -149,9 +168,31 @@ function tokens(value) {
   );
 }
 
-function relevant(entries, query, project, subsystem, before) {
+function matchCues(record, terms) {
+  if (terms.size < 3) return null;
+  const headline = tokens(record.symptom);
+  const sourceTerms = tokens(record.red.evidence.map(({ observation }) => observation).join(" "));
+  const matches = [...terms].filter((term) => headline.has(term) || sourceTerms.has(term));
+  const headlineMatches = matches.filter((term) => headline.has(term)).length;
+  if (matches.length < Math.max(2, Math.ceil(terms.size * 0.45)) || headlineMatches === 0)
+    return null;
+  return { matches, baseline: (2 * headlineMatches + matches.length) / terms.size };
+}
+
+function feedbackByDecision(entries) {
+  const index = new Map();
+  for (const entry of entries) {
+    if (entry.type !== "feedback") continue;
+    if (!index.has(entry.decisionId)) index.set(entry.decisionId, []);
+    index.get(entry.decisionId).push(entry);
+  }
+  return index;
+}
+
+function relevant(entries, query, project, subsystem, before, useLearning) {
   const terms = tokens(query);
   if (terms.size < 3) return [];
+  const feedback = useLearning ? feedbackByDecision(entries) : new Map();
   const results = [];
   for (const record of entries) {
     if (
@@ -161,14 +202,14 @@ function relevant(entries, query, project, subsystem, before) {
     )
       continue;
     if (subsystem && record.subsystem.toLowerCase() !== subsystem) continue;
-    const headline = tokens(record.symptom);
-    const sourceTerms = tokens(record.red.evidence.map(({ observation }) => observation).join(" "));
-    const matches = [...terms].filter((term) => headline.has(term) || sourceTerms.has(term));
-    const headlineMatches = matches.filter((term) => headline.has(term)).length;
-    if (matches.length < Math.max(2, Math.ceil(terms.size * 0.45)) || headlineMatches === 0)
-      continue;
-    const score = (2 * headlineMatches + matches.length) / terms.size;
-    results.push({ score, matchedTerms: matches, record });
+    const match = matchCues(record, terms);
+    if (!match) continue;
+    const { matches, baseline } = match;
+    const weights = cueWeights(feedback.get(record.id) ?? [], before);
+    const learned =
+      matches.reduce((sum, cue) => sum + (weights.get(cue)?.weight ?? 0), 0) / matches.length;
+    if (learned <= -0.65) continue;
+    results.push({ score: baseline + learned, baseline, learned, matchedTerms: matches, record });
   }
   return results
     .sort(
@@ -178,8 +219,9 @@ function relevant(entries, query, project, subsystem, before) {
         a.record.id.localeCompare(b.record.id),
     )
     .slice(0, 3)
-    .map(({ matchedTerms, record }) => ({
+    .map(({ matchedTerms, record, score, baseline, learned }) => ({
       reason: `Matched ${matchedTerms.join(", ")} in ${record.project} / ${record.subsystem}.`,
+      ranking: { score, baseline, learned },
       record,
       outcomes: outcomesFor(entries, record.id, before),
     }));
@@ -266,7 +308,7 @@ export function runRecordCommand(command, args) {
       {
         format: "moss60-akashic-recall",
         version: 1,
-        matches: relevant(entries, first, project, subsystem, before),
+        matches: relevant(entries, first, project, subsystem, before, !values.static),
       },
       null,
       2,
@@ -275,6 +317,43 @@ export function runRecordCommand(command, args) {
 
   const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
   if (!record) throw new Error(`Decision ${first} was not found.`);
+  if (command === "learn") {
+    const result = values.result;
+    if (!["helped", "misled"].includes(result))
+      throw new Error("Use --result helped or --result misled.");
+    const match = matchCues(record, tokens(second));
+    if (!match)
+      throw new Error(
+        "The query must match the decision's symptom or evidence well enough for recall.",
+      );
+    if (now < record.recordedAt)
+      throw new Error("Feedback cannot be recorded before the decision.");
+    return JSON.stringify(
+      save(path, { ...event, type: "feedback", decisionId: first, result, cues: match.matches }),
+      null,
+      2,
+    );
+  }
+
+  if (command === "plasticity") {
+    const before = values.before === undefined ? now : timestamp(values.before, "--before");
+    if (record.recordedAt > before)
+      throw new Error(`Decision ${first} was not found at that cutoff.`);
+    const feedback = feedbackByDecision(entries).get(first) ?? [];
+    const weights = cueWeights(feedback, before);
+    return JSON.stringify(
+      {
+        format: "moss60-akashic-plasticity",
+        version: 1,
+        decisionId: first,
+        asOf: before,
+        cues: [...weights.values()],
+      },
+      null,
+      2,
+    );
+  }
+
   if (command === "outcome") {
     const input = readJson(second);
     const summary = required(input?.summary, "summary");

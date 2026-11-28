@@ -179,3 +179,45 @@ test("rejects future evidence and invalid outcomes without creating log entries"
   assert.match(earlySwitch.stderr, /at or after the decision/);
   assert.equal(readFileSync(file, "utf8"), original);
 });
+
+test("feedback changes recall for matching cues and preserves the static and historical rankings", (t) => {
+  const { file, json, run, input } = setup(t);
+  const evidence = {
+    observation: "Keyboard shortcut ignores spacebar input.",
+    availableAt: fixture.red.evidence[0].availableAt,
+    source: "Illustrative shortcut reproduction",
+  };
+  const decision = {
+    ...fixture,
+    symptom: `${fixture.symptom} The keyboard shortcut also ignores spacebar input.`,
+    red: { evidence: [...fixture.red.evidence, evidence] },
+  };
+  const older = json("record", input("older.json", decision));
+  const newer = json("record", input("newer.json", decision));
+  const query = "animation lab main pet stays still";
+  const matching = ["recall", query, "--project", "MetaPet"];
+  const other = ["recall", "keyboard shortcut ignores spacebar input", "--project", "MetaPet"];
+
+  assert.equal(json(...matching).matches[0].record.id, newer.id);
+  const learned = json("learn", older.id, query, "--result", "helped");
+  assert.equal(learned.type, "feedback");
+  assert.equal(json(...matching).matches[0].record.id, older.id);
+  assert.ok(json(...matching).matches[0].ranking.learned > 0);
+  assert.equal(json(...matching, "--static").matches[0].record.id, newer.id);
+  assert.equal(json(...matching, "--before", newer.recordedAt).matches[0].record.id, newer.id);
+  assert.equal(json(...other).matches[0].record.id, newer.id);
+  assert.equal(json("plasticity", older.id, "--before", newer.recordedAt).cues.length, 0);
+  assert.equal(json("plasticity", older.id).cues.length, learned.cues.length);
+
+  for (let i = 0; i < 8; i++) json("learn", older.id, query, "--result", "misled");
+  assert.equal(json(...matching).matches[0].record.id, newer.id);
+  assert.ok(json("plasticity", older.id).cues.every(({ weight }) => weight < 0));
+  assert.ok(json(...matching, "--before", learned.recordedAt).matches[0].ranking.learned > 0);
+  assert.equal(json("handover", older.id).outcomes.length, 0);
+  assert.deepEqual(json("replay", older.id).record, older);
+
+  const original = readFileSync(file, "utf8");
+  const unrelated = run("learn", older.id, "server database disconnects", "--result", "helped");
+  assert.equal(unrelated.status, 2);
+  assert.equal(readFileSync(file, "utf8"), original);
+});
