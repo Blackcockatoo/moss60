@@ -48,6 +48,21 @@ node scripts/moss60.mjs replay "$id" --rules examples/akashic/strategies.json --
 - **Replay** includes the original decision and excludes outcome entries. It generates 60 MOSS60 scenarios, 60 seeded pseudorandom scenarios, and four explicit critical cases. Red controls time pressure, blue evidence quality, and black switch cost. With two rules, it reports their actions in rule-file order. Each rule continues until pressure reaches its threshold or evidence falls below its threshold, then switches if the cost fits its limit or escalates if it does not. `changedActions` counts disagreements on the same inputs. Use observed outcomes or a task-specific score to judge which strategy works better.
 - The default log is `~/.moss60/decisions.jsonl`. Override it with `--log` or `MOSS60_RECORD_FILE`. Keep working logs out of Git. The CLI only records the notes explicitly supplied to it and works locally without an external account.
 
+### Choose one observation before editing
+
+Write down competing hypotheses and the outcomes each predicts from the available checks. The CLI ranks checks you have marked reversible and within budget by the fewest hypotheses remaining in the worst predicted outcome, then by lowest cost. When no check guarantees a reduction among the modeled outcomes, the recommendation is empty. Use `--visibility` to specify which instrumentation is available on a scale from 0 to 9.
+
+```sh
+node scripts/moss60.mjs probe examples/akashic/metapet-experiment.json --stress
+node scripts/moss60.mjs observe "$id" examples/akashic/metapet-experiment.json trace-event-and-frame event-only --source 'Local trace reference' --log "$log"
+```
+
+Run the check yourself and supply the observed outcome. The CLI appends the question, remaining hypotheses, source reference, and manifest digest to the decision's history. Recall and handover include the observation. An unreadable result (`unknown`) or an outcome none of the hypotheses predicted keeps all hypotheses open for review. The example observation above uses an illustrative result.
+
+The [two-tab offline example](examples/akashic/offline-experiment.json) includes a parked plan. If a disposable-profile test shows both edits survive reconnect and reload, record `two-tab-restore both-retained`. The observation returns the exact plan to revisit in the handover. A parked plan trigger surfaces a decision for review.
+
+`--stress` runs two deterministic policies against 60 modeled worlds. RED60 controls instrument availability, BLUE60 selects the simulated hypothesis and outcome, and BLACK60 scales the configured rollback cost. The immediate policy commits to the manifest's default hypothesis. The one-observation policy commits only if the check leaves a single hypothesis and otherwise defers. The Geometry example produces 36 wrong commitments for the immediate policy and zero wrong commitments with one observation, with 24 deferrals. These are synthetic worlds generated from the declared predictions. The replay shows the trade-off under those assumptions.
+
 ### Recall a diagnostic analogy
 
 Add a transfer note to a recorded decision when its first check applies beyond the original symptom.

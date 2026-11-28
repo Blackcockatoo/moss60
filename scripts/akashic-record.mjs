@@ -1,8 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import {
+  applyObservation,
+  experimentData,
+  selectProbe,
+  stressExperiment,
+} from "./akashic-experiment.mjs";
 import { cueWeights } from "./akashic-plasticity.mjs";
 import { strategyReplay } from "./akashic-replay.mjs";
 import { matchTransfer, transferData } from "./akashic-transfer.mjs";
@@ -10,6 +16,8 @@ import { matchTransfer, transferData } from "./akashic-transfer.mjs";
 export const recordUsage = `  record <decision.json> [--log <file>]
   outcome <id> <outcome.json> [--log <file>]
   recall <query> --project <project> [--subsystem <subsystem>] [--before <timestamp>] [--static] [--exact] [--log <file>]
+  probe <experiment.json> [--visibility 0..9] [--stress]
+  observe <id> <experiment.json> <probe-id> <outcome> --source <reference> [--log <file>]
   annotate <id> <transfer.json> [--log <file>]
   learn <id> <query> --result helped|misled [--reason <text>] [--log <file>]
   plasticity <id> [--before <timestamp>] [--log <file>]
@@ -30,6 +38,8 @@ const commands = {
       exact: "boolean",
     },
   },
+  probe: { count: 1, options: { stress: "boolean", visibility: "string" } },
+  observe: { count: 4, options: { source: "string" } },
   annotate: { count: 2, options: {} },
   learn: { count: 2, options: { result: "string", reason: "string" } },
   plasticity: { count: 1, options: { before: "string" } },
@@ -109,7 +119,7 @@ function loadLog(path) {
       if (
         entry?.format !== format ||
         entry.version !== 1 ||
-        !["decision", "outcome", "feedback", "transfer"].includes(entry.type)
+        !["decision", "outcome", "feedback", "transfer", "observation"].includes(entry.type)
       ) {
         throw new Error("Unsupported entry");
       }
@@ -284,6 +294,7 @@ export function rankRecall(
       ranking: { score, baseline, learned },
       record,
       outcomes: outcomesFor(entries, record.id, before),
+      observations: observationsFor(entries, record.id, before),
     }));
 }
 
@@ -293,7 +304,14 @@ function outcomesFor(entries, id, before) {
   );
 }
 
-function markdown({ record, outcomes, transfer }) {
+function observationsFor(entries, id, before) {
+  return entries.filter(
+    (entry) =>
+      entry.type === "observation" && entry.decisionId === id && entry.recordedAt <= before,
+  );
+}
+
+function markdown({ record, outcomes, transfer, observations }) {
   const { id, project, subsystem, symptom, red, blue, black, recordedAt } = record;
   return [
     `# Decision handover · ${project} / ${subsystem}`,
@@ -327,6 +345,16 @@ function markdown({ record, outcomes, transfer }) {
           "",
         ]
       : []),
+    ...(observations.length
+      ? [
+          "## Diagnostic observations",
+          ...observations.flatMap(({ experiment, question, outcome, status, source, revisit }) => [
+            `- ${experiment} · ${question} Result — ${outcome} (${status}). Source — ${source}`,
+            ...revisit.map(({ plan }) => `  - Revisit — ${plan}`),
+          ]),
+          "",
+        ]
+      : []),
     ...outcomes.map(
       ({ recordedAt: at, summary, switchedAt }) =>
         `- Outcome recorded ${at}${switchedAt ? ` (switched ${switchedAt})` : ""}. ${summary}`,
@@ -350,12 +378,31 @@ export function runRecordCommand(command, args) {
   if (positionals.length !== spec.count)
     throw new Error(`Wrong number of arguments for ${command}. Use '--help'.`);
 
+  const [first, second, probeId, outcome] = positionals;
+  if (command === "probe") {
+    const experiment = experimentData(readJson(first));
+    const visible = values.visibility ?? "9";
+    if (!/^[0-9]$/.test(visible)) throw new Error("Visibility must be a digit from 0 to 9.");
+    const candidates = selectProbe(experiment, Number(visible));
+    const report = {
+      format: "moss60-akashic-probe",
+      version: 1,
+      title: experiment.title,
+      budget: experiment.budget,
+      visibility: Number(visible),
+      hypotheses: Object.fromEntries(experiment.hypotheses),
+      recommendation: candidates[0] ?? null,
+      candidates,
+      ...(values.stress ? { stress: stressExperiment(experiment) } : {}),
+    };
+    return JSON.stringify(report, null, 2);
+  }
+
   const path = required(
     values.log ?? process.env.MOSS60_RECORD_FILE ?? join(homedir(), ".moss60", "decisions.jsonl"),
     "log",
   );
   const now = new Date().toISOString();
-  const [first, second] = positionals;
   const event = { format, version: 1, recordedAt: now, id: randomUUID() };
   const entries = loadLog(path);
   if (command === "record") {
@@ -394,6 +441,29 @@ export function runRecordCommand(command, args) {
 
   const record = entries.find((entry) => entry.type === "decision" && entry.id === first);
   if (!record) throw new Error(`Decision ${first} was not found.`);
+  if (command === "observe") {
+    if (now < record.recordedAt)
+      throw new Error("Observation cannot be recorded before the decision.");
+    const source = required(values.source, "--source");
+    const input = readJson(second);
+    const experiment = experimentData(input);
+    const result = applyObservation(experiment, probeId, outcome);
+    const manifestHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+    return JSON.stringify(
+      save(path, {
+        ...event,
+        type: "observation",
+        decisionId: first,
+        experiment: experiment.title,
+        manifestHash,
+        source,
+        hypotheses: Object.fromEntries(experiment.hypotheses),
+        ...result,
+      }),
+      null,
+      2,
+    );
+  }
   if (command === "annotate") {
     if (now < record.recordedAt)
       throw new Error("Transfer cannot be recorded before the decision.");
@@ -485,6 +555,7 @@ export function runRecordCommand(command, args) {
       version: 1,
       record,
       outcomes: outcomesFor(entries, first, now),
+      observations: observationsFor(entries, first, now),
       ...(transfer ? { transfer } : {}),
     };
     return values.format === "markdown" ? markdown(handover) : JSON.stringify(handover, null, 2);
