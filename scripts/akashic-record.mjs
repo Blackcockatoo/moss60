@@ -338,7 +338,14 @@ export function runRecordCommand(command, args) {
       throw new Error("Feedback cannot be recorded before the decision.");
     const reason = values.reason === undefined ? undefined : required(values.reason, "--reason");
     return JSON.stringify(
-      save(path, { ...event, type: "feedback", decisionId: first, result, cues: match.matches, reason }),
+      save(path, {
+        ...event,
+        type: "feedback",
+        decisionId: first,
+        result,
+        cues: match.matches,
+        reason,
+      }),
       null,
       2,
     );

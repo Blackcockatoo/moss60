@@ -76,6 +76,22 @@ All three modes retrieved the intended handover first on all ten queries at one,
 
 Use `learn --reason "…"` to record why a handover helped or misled you. `plasticity` includes the feedback and its reasons up to the requested cutoff. The reason field is for review and does not affect the numerical update.
 
+### Blind first-check benchmark
+
+The decision benchmark uses ten further incidents drawn from eight merged MetaPet PRs. Their sources are disjoint from the practice set. For each incident, the four comparison conditions expose no memory, static recall, uniform adaptive recall, or MOSS60 adaptive recall. A separate fifth condition includes a fixed lookalike memory for five cases. It tests how a decision-maker handles a plausible handover about a different failure.
+
+```sh
+node scripts/akashic-decision-benchmark.mjs prepare > prompts.json
+node scripts/akashic-decision-benchmark.mjs score responses.json
+node scripts/akashic-decision-benchmark.mjs run -- node /path/to/model-adapter.mjs
+```
+
+Each prompt includes the symptom, what can be observed before the fix, and three possible first checks. Option order is fixed across conditions within a case and varied across cases. Prompts omit the source, answer key, and condition label. Supply one response per trial as `{"trialId":"…","choice":"A"}`, using `abstain` when appropriate. The runner starts a fresh adapter subprocess for each prompt, passes one JSON object to stdin, and reads `{"choice":"A"}` from stdout. Use the same model configuration across trials and disable tools, browsing, and cross-trial context.
+
+The score includes paired wins and losses, recall coverage, and the number of identical prompts. Equal prompts cannot isolate the effect of recall, even if a stochastic model answers them differently. This is a first-check comparison. The expected choice is derived from the merged fix and may be one of several reasonable checks in live troubleshooting.
+
+To exercise the runner without a model, run `node scripts/akashic-decision-benchmark.mjs run -- node examples/akashic/lexical-adapter.mjs`. The example adapter ranks choices by term overlap. It scored 9/10 in each main condition because all three rankers abstained on every new incident and produced identical prompts. It scored 5/5 on the cases with a lookalike handover, tying the no-memory control on those same cases. A model run is still needed to measure model behaviour. The native retrieval result identifies the transfer gap to address before comparing learning rates on novel cases.
+
 ## Browser studio
 
 Run `npm ci` followed by `npm run dev` to start the studio.
