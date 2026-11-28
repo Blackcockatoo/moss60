@@ -1,5 +1,5 @@
 // AION — temporal projections and isolated sensitivity experiments.
-import {validate,evaluate} from "./runtime.mjs";
+import {validate,evaluate} from "./core.mjs";
 function createAion({validate,evaluate,project}){
  const norm=(v,max=120)=>{if(typeof v!=="string"||!v.trim()||v.length>max)throw Error("Invalid text");return v.trim().toLowerCase().replace(/\s+/g," ")};
  const fields=(v,req,opt=[])=>{if(!v||typeof v!=="object"||Array.isArray(v)||req.some(k=>!Object.hasOwn(v,k))||Object.keys(v).some(k=>![...req,...opt].includes(k)))throw Error("Invalid fields")};
