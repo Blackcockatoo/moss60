@@ -15,6 +15,7 @@ on:
       - 'scripts/moss60-logos.test.mjs'
       - 'scripts/moss60-hosted.test.mjs'
       - 'src/routes/**'
+      - 'src/studio/Studio.tsx'
       - 'package.json'
       - 'package-lock.json'
       - 'vercel.json'
@@ -59,3 +60,17 @@ jobs:
       - run: npm ci --include=dev --no-audit --no-fund
       - run: node --experimental-strip-types --test scripts/moss60-hosted.test.mjs
       - run: npm run build
+
+      - name: Verify built site and hosted route
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 8081 > /tmp/moss60-preview.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8081/api/moss60 > /tmp/moss60-health.json; then break; fi
+            sleep 1
+          done
+          node -e 'const h=require("/tmp/moss60-health.json"); if(h.service!=="MOSS60"||h.tools!==18) process.exit(1)'
+          curl --fail --silent http://127.0.0.1:8081/cognitive | grep -q 'Cognitive architecture'
+          curl --fail --silent http://127.0.0.1:8081/ > /tmp/moss60-home.html
+        shell: bash
