@@ -57,7 +57,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --include=dev --no-audit --no-fund
+      - run: npm install --include=dev --no-audit --no-fund
       - run: node --experimental-strip-types --test scripts/moss60-hosted.test.mjs
       - run: npm run build
 
