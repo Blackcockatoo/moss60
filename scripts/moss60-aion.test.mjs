@@ -43,7 +43,7 @@ test("hypothetical branches cannot relax eligibility and do not write memory",()
  assert.equal(result.variants[0].scenario.options.find(o=>o.name==="Forbidden").allowed,false);
  assert.throws(()=>r.counterfactual({scenario,variants:[{name:"bypass",options:[{name:"Forbidden",allowed:true}]}]}));
  assert.throws(()=>r.counterfactual({scenario,variants:[{name:"invalid",severity:2}]}));
- assert.deepEqual(r.integrity().head,head);assert.equal(PROTECTED_TOOLS.length,17);
+ assert.deepEqual(r.integrity().head,head);assert.equal(PROTECTED_TOOLS.length,18);
 }));
 test("causal sandbox implements interventions, rejects cycles and preserves ledger",()=>fixture(r=>{
  const head=r.integrity().head,nodes=[{id:"x",intercept:2,parents:[]},{id:"y",intercept:1,parents:[{id:"x",coefficient:3}]},{id:"z",intercept:0,parents:[{id:"y",coefficient:2}]}];
