@@ -102,7 +102,7 @@ function pointsOf(doc: MossDocument, ids: string[]): PointEntity[] {
   return doc.entities.filter((e): e is PointEntity => e.type === "point" && set.has(e.id));
 }
 
-let opN = 1;
+const opN = 1;
 
 export function withBuilder(doc: MossDocument, fn: (b: Builder) => void): MossDocument {
   const b = new Builder(doc);
