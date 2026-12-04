@@ -11,7 +11,10 @@ export function windowAt(digits: string, start: number, direction: number, width
 
 export function point(index: number, radius: number) {
   const angle = locusAngle(index) - Math.PI / 2;
-  return { x: 180 + radius * Math.cos(angle), y: 180 + radius * Math.sin(angle) };
+  return {
+    x: (180 + radius * Math.cos(angle)).toFixed(4),
+    y: (180 + radius * Math.sin(angle)).toFixed(4),
+  };
 }
 
 type Pair = [number, number];

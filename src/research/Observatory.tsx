@@ -90,7 +90,7 @@ function Ring({
                       : "axiom-unselected"
               }
             />
-            <text x={p.x} y={p.y + 3} textAnchor="middle">
+            <text x={p.x} y={Number(p.y) + 3} textAnchor="middle">
               {data.digits[i]}
             </text>
           </g>
