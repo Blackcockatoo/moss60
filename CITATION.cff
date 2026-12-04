@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Please cite this version of the research source and manuscript."
+title: "MOSS60 Project Axiom"
+authors:
+  - family-names: Moss
+    given-names: Tom
+    affiliation: "Blue $nake Studio, Australia"
+version: 0.1.0
+repository-code: "https://github.com/Blackcockatoo/moss60"
+preferred-citation:
+  type: unpublished
+  title: "MOSS60: Cyclic Modular Recurrences, Opposition Symmetry and the Emergence of a Bidirectional 60-Digit Prime Pair"
+  authors:
+    - family-names: Moss
+      given-names: Tom
+      affiliation: "Blue $nake Studio, Australia"
+  year: 2026
+  version: 0.1.0
