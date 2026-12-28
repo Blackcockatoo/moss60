@@ -1,0 +1,340 @@
+.axiom {
+  --axiom-accent: #87a6ff;
+  --axiom-crimson: #ff7182;
+  --axiom-mark: var(--axiom-accent);
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+.axiom [data-strand="red"] {
+  --axiom-mark: var(--axiom-crimson);
+}
+.axiom [data-strand="black"] {
+  --axiom-mark: var(--color-ivory);
+}
+.axiom a {
+  color: var(--axiom-accent);
+}
+.axiom button,
+.axiom select,
+.axiom input,
+.axiom summary,
+.axiom-nav a {
+  min-height: 44px;
+}
+.axiom button,
+.axiom select,
+.axiom input {
+  color: var(--color-fg);
+  background: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+}
+.axiom button {
+  padding: 0.45rem 0.8rem;
+}
+.axiom button:hover,
+.axiom button[aria-pressed="true"] {
+  border-color: var(--axiom-mark);
+}
+.axiom button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--axiom-mark);
+}
+.axiom input,
+.axiom select {
+  width: 100%;
+  padding: 0.4rem;
+  font-family: var(--font-mono);
+}
+.axiom-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0 1rem;
+}
+.axiom-top a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 3rem;
+  font: 0.72rem var(--font-mono);
+}
+.axiom-shell {
+  width: min(100% - 2rem, 74rem);
+  margin-inline: auto;
+  padding-bottom: 4rem;
+}
+.axiom-hero {
+  padding: clamp(2.2rem, 8vw, 6rem) 0 2rem;
+}
+.axiom-hero h1 {
+  margin: 0.55rem 0 0.8rem;
+  font-size: clamp(2.65rem, 10vw, 7rem);
+  font-weight: 600;
+  letter-spacing: -0.075em;
+  line-height: 0.92;
+}
+.axiom-eyebrow,
+.axiom-meta,
+.axiom-summary span,
+.axiom-nav {
+  font-family: var(--font-mono);
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+.axiom-eyebrow {
+  color: var(--axiom-crimson);
+  letter-spacing: 0.14em;
+}
+.axiom-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+  max-width: 32rem;
+}
+.axiom-summary div {
+  border-top: 1px solid var(--color-line);
+  padding-top: 0.6rem;
+}
+.axiom-summary strong,
+.axiom-summary span {
+  display: block;
+}
+.axiom-summary strong {
+  font: 600 clamp(1.55rem, 5vw, 2.25rem) var(--font-mono);
+}
+.axiom-nav {
+  display: flex;
+  gap: 0.25rem 1.2rem;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--color-line);
+}
+.axiom-nav a {
+  display: inline-flex;
+  align-items: center;
+}
+.axiom-section {
+  padding: 2.6rem 0;
+  border-bottom: 1px solid var(--color-line);
+  scroll-margin-top: 1rem;
+}
+.axiom-section-head {
+  margin-bottom: 1.25rem;
+}
+.axiom-section-head h2 {
+  font-size: clamp(1.65rem, 5vw, 2.65rem);
+  line-height: 1.1;
+  margin-bottom: 0.45rem;
+  letter-spacing: -0.035em;
+}
+.axiom-section p {
+  line-height: 1.55;
+}
+.axiom-section-head p {
+  color: var(--color-muted);
+  max-width: 55ch;
+}
+.axiom-section h3 {
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+.axiom-tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.axiom-tabs:last-child {
+  margin-bottom: 0;
+}
+.axiom-split,
+.axiom-strands {
+  display: grid;
+  gap: 1rem;
+}
+.axiom-strands {
+  margin-bottom: 1rem;
+}
+.axiom-card {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-top-color: var(--axiom-mark);
+  border-radius: 5px;
+}
+.axiom-ring {
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+.axiom-ring text {
+  fill: var(--color-fg);
+  font: 9px var(--font-mono);
+}
+.axiom-ring .axiom-ring-number {
+  font-size: 16px;
+  font-weight: 600;
+}
+.axiom-guide {
+  fill: none;
+  stroke: var(--color-line);
+}
+.axiom-petal {
+  opacity: 0.7;
+}
+.axiom-diameter {
+  stroke: var(--axiom-mark);
+  stroke-dasharray: 3 5;
+  opacity: 0.42;
+}
+.axiom-locus {
+  cursor: pointer;
+}
+.axiom-locus circle {
+  fill: var(--color-canvas);
+  stroke: var(--color-line);
+}
+.axiom-locus .axiom-active,
+.axiom-locus .axiom-selected {
+  stroke: var(--axiom-mark);
+}
+.axiom-locus .axiom-selected {
+  stroke-width: 3;
+}
+.axiom-locus .axiom-opposite {
+  stroke: var(--axiom-accent);
+  stroke-width: 3;
+}
+.axiom-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.65rem;
+}
+.axiom-controls label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+}
+.axiom-number {
+  overflow-wrap: anywhere;
+  font: 0.9rem/1.6 var(--font-mono);
+  color: var(--axiom-mark);
+}
+.axiom-result {
+  font: 0.84rem var(--font-mono);
+}
+.axiom-result[data-proven="true"] {
+  color: var(--axiom-mark);
+}
+.axiom-chart-title {
+  margin: 1.4rem 0 0.6rem;
+}
+.axiom-heat {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.25rem;
+}
+.axiom-heat button {
+  display: grid;
+  place-content: center;
+  font: 0.75rem var(--font-mono);
+  padding: 0;
+}
+.axiom-heat small {
+  font-size: 0.63rem;
+  color: var(--color-muted);
+}
+.axiom-heat .axiom-hit {
+  color: var(--axiom-mark);
+  background: var(--color-surface-2);
+}
+.axiom-heat .axiom-hit small {
+  color: var(--axiom-mark);
+}
+.axiom-card dt {
+  font-size: 0.79rem;
+  color: var(--color-muted);
+}
+.axiom-card dd {
+  margin: 0 0 0.55rem;
+  font: 0.82rem/1.4 var(--font-mono);
+}
+.axiom-matrix {
+  width: max-content;
+  padding: 0.5rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(1rem, auto));
+  gap: 0.4rem 1rem;
+  border-inline: 1px solid var(--axiom-accent);
+  font: 1.3rem var(--font-mono);
+}
+.axiom-primary {
+  justify-self: start;
+}
+.axiom progress {
+  width: 100%;
+  accent-color: var(--axiom-accent);
+}
+.axiom-proof {
+  border-top: 1px solid var(--color-line);
+  padding: 0.35rem 0;
+}
+.axiom-proof summary {
+  cursor: pointer;
+  padding: 0.55rem 0;
+}
+.axiom-proof small {
+  display: block;
+  margin-left: 1.05rem;
+  color: var(--axiom-accent);
+  font: 0.67rem var(--font-mono);
+}
+.axiom-proof p,
+.axiom-proof a {
+  margin-left: 1.05rem;
+}
+.axiom-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+.axiom-timeline li {
+  margin: 0.5rem 0;
+}
+.axiom-timeline time {
+  margin-right: 0.65rem;
+  font: 0.78rem var(--font-mono);
+  color: var(--color-muted);
+}
+.axiom-downloads {
+  display: grid;
+}
+.axiom-downloads a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-line);
+  gap: 0.5rem;
+}
+@media (min-width: 720px) {
+  .axiom-split {
+    grid-template-columns: 1fr 1.2fr;
+    align-items: center;
+  }
+  .axiom-strands {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  }
+  .axiom-proof small {
+    display: inline;
+  }
+  .axiom-downloads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+  }
+}

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Circle,
@@ -199,6 +200,9 @@ export function Studio() {
       </header>
       <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-2 py-1">
         <StageSwitch />
+        <Link to="/research" className="ml-auto flex shrink-0 items-center px-3 font-mono text-xs text-fg hover:bg-surface-2">
+          Research
+        </Link>
       </div>
 
       <div className="flex min-h-0 flex-1">

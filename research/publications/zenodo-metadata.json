@@ -1,0 +1,11 @@
+{
+  "title": "MOSS60: Cyclic Modular Recurrences, Opposition Symmetry and the Emergence of a Bidirectional 60-Digit Prime Pair",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [{"name": "Moss, Tom", "affiliation": "Blue $nake Studio, Australia"}],
+  "description": "Research manuscript and complete reproducibility package for the MOSS60 finite modular recurrence study. Includes Lean 4 proofs, independently checkable primality certificates, deterministic experiments, canonical datasets and counterexamples.",
+  "version": "0.1.0",
+  "language": "eng",
+  "keywords": ["linear recurrences", "modular arithmetic", "finite dynamical systems", "primality certificates", "reproducibility"],
+  "related_identifiers": [{"identifier": "https://github.com/Blackcockatoo/moss60", "relation": "isSupplementedBy", "scheme": "url"}]
+}

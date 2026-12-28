@@ -1,0 +1,125 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs,geometry,hyperref}
+\geometry{margin=24mm}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\title{MOSS60: Cyclic Modular Recurrences, Opposition Symmetry and the Emergence of a Bidirectional 60-Digit Prime Pair}
+\author{Tom Moss\\Blue \$nake Studio, Australia}
+\date{4 December 2026\\Version 0.1.0 --- publication candidate}
+\begin{document}
+\maketitle
+\begin{abstract}
+We reconstruct three 60-digit strings in the MOSS60 geometry repository. Two obey a five-phase linear recurrence with seeds $(1,1)$ and $(0,1)$, respectively. The third is the Fibonacci sequence reduced modulo 10. All three have minimal digit period 60 and admit a 30-step modular negation. The mixed recurrence has this half-turn property for every seed pair at the recovered phase. We derive the result from its transfer matrix and verify closure, opposition, minimality and directional indexing in Lean 4. Exact screening and independent PARI/GP certificate checking establish 788 prime-window occurrences across the three strands, including precisely two full-length readings of the red strand. In exploratory whole-ring controls, the observed red bidirectional pair is common enough that no prime-richness claim is supported. The accompanying source, checksums, certificates and failed hypotheses permit independent replication.
+\end{abstract}
+
+\section{Provenance and conventions}
+The baseline is \href{https://github.com/Blackcockatoo/moss60/tree/2ec03dd229e8927e5236ad2eb08eade49e9ae9cf}{Blackcockatoo/moss60 at commit 2ec03dd}. The strand literals are in \path{src/moss/strands.ts}. The constant-one Fibonacci comparator is also present in \path{src/core/modular.ts}. We recovered the mixed phase from the literals by testing every phase at all circular positions. The source comparison found no executable definition of that five-multiplier schedule in the existing mathematical modules. Moss Red, Moss Blue, Moss Prime I, Moss Prime II, Moss Prime Pair, Moss Opposition and Moss Recurrence are proposed names within this project. Historical priority and recognition are unresolved.
+
+Let $v_n=(x_n,x_{n+1})^{\mathsf T}$ with $n=0$ at the printed first digit. For $P=(1,2,3,5,7)$ take $p_n=P_{(n+1)\bmod 5}$. The update is $x_{n+2}=x_n+p_nx_{n+1}\pmod{10}$. Reading clockwise increments $n$, and reading counterclockwise decrements $n$. Geometry places the 60 seats on equal angular intervals. The opposition operation concerns opposite seat numbers and additive inverses in the digit ring.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Strand & Seed & Schedule from $n=0$ & Digit period & Digit sum\\
+\midrule
+Red & $(1,1)$ & $2,3,5,7,1$ & 60 & 280\\
+Blue & $(0,1)$ & $2,3,5,7,1$ & 60 & 280\\
+Black & $(0,1)$ & $1$ & 60 & 280\\
+\bottomrule
+\end{tabular}
+\end{center}
+For phases 0 through 4 of $P$, the mismatch counts are $(52,0,48,46,44)$ and $(56,0,56,56,56)$ for Red and Blue. Black fails all five phases with $(36,48,44,36,36)$ mismatches.
+
+\section{Transfer algebra and half-turn theorem}
+For modulus $b\ge2$ let
+\[
+T(p)=\begin{pmatrix}0&1\\1&p\end{pmatrix}, \qquad
+T(p)^{-1}=\begin{pmatrix}-p&1\\1&0\end{pmatrix}.
+\]
+The identities hold over any commutative ring. In particular, the phase-augmented map on $(\mathbb Z/b)^2\times\mathbb Z/r$ is a permutation for schedule length $r$. To reverse an update first decrement the phase, then use that phase's inverse matrix. Every state lies on a cycle from the start. Also, $\gcd(b,x_n,x_{n+1})$ is invariant, since each transition and its inverse give integral combinations of consecutive entries. For two solutions on the same schedule, their pair determinant alternates by a factor of $-1$ each step. The red and blue initial columns form a basis of determinant 1, so every mixed-schedule solution is a unique fixed linear combination of them modulo 10. The difference Red minus Blue is the $(1,0)$ solution.
+
+\begin{theorem}[Block criterion]
+For a periodic schedule of length $r$ and a fixed starting phase, let $M$ be the ordered product of its $r$ steps. Opposition after $hr$ holds for every seed pair exactly when $M^h=-I$. For a specific seed $v$, the condition is $(M^h+I)v=0$. In either case the resulting affected orbits close after $2hr$ steps.
+\end{theorem}
+\begin{proof}
+The phase repeats every $r$ steps, so the state at $hr$ is $M^hv$. The universal identity follows by testing the two basis vectors. For any seed satisfying $M^hv=-v$, linearity gives $M^{2h}v=v$. Each later state is obtained by the same initial product at both time origins, and all such products commute with scalar negation.
+\end{proof}
+
+For the recovered phase, the integer product is
+\[
+M=T(1)T(7)T(5)T(3)T(2)=\begin{pmatrix}115&266\\131&303\end{pmatrix}
+ \equiv \begin{pmatrix}5&6\\1&3\end{pmatrix}\pmod{10}.
+\]
+Its determinant is $-1$. Modulo 2 the reduced block is an involution. Modulo 5 its characteristic polynomial $t^2-3t-1$ is irreducible, since the discriminant is 3 modulo 5. Multiplication gives $M^6=-I$ modulo 5 and $M^4\ne I$, so its eigenvalue in $\mathbb F_{25}$ has order 12. The Chinese remainder theorem gives $M^6=-I$ modulo 10. It also shows that all 96 seeds with a nonzero reduction modulo 5 have a 60-step phase-state cycle. The four remaining seeds produce two periods of 5 and two periods of 10 when counted by seed. These are state counts and can count a single orbit more than once.
+
+For Black, take $F=T(1)$. Modulo 2 its order is 3. Modulo 5 write $F=3I+N$, where $N^2=0$, $N\ne0$. Then $F^{30}=3^{30} I=-I$ modulo 5 and $F^{30}=I$ modulo 2. Thus $F^{30}=-I$ modulo 10 and $F^{60}=I$. For both schedules, the Lean checks enumerate all 100 seed pairs and establish closure and opposition. A separate Lean check rejects each of the 59 shorter digit shifts of the three reconstructed sequences. The mixed half-turn does not extend universally to other bases. In base 3 its sixth block power is $\left(\begin{smallmatrix}1&1\\1&2\end{smallmatrix}\right)$ rather than $-I$.
+
+\section{Symmetry and spectral consequences}
+We enumerate the stabilizer under the action $x_{k+si}=u x_i$, where $s=\pm1$, $k\in\mathbb Z/60$ and $u\in\{1,3,7,9\}$. The red stabilizer is generated by $(s,k,u)=(1,30,9)$ and is isomorphic to $C_2$. Blue and Black have $C_4$ stabilizers generated by $(1,15,3)$ and $(1,15,7)$, respectively. There are no reflection stabilizers, even when combined with a digit unit. The sequences are pairwise inequivalent in this action. Without digit multiplication the best dihedral matches are 18, 18 and 20 of 60 for Red--Blue, Red--Black and Blue--Black. Dynamical reversibility differs from a strand being its own reversal. The reversed recurrence has its coefficient schedule reversed and negated with a phase offset. For $y_n=x_{-n}$, the coefficient of $y_{n+1}$ is $-p_{-n-2}$.
+
+For $z_n=\exp(2\pi i x_n/10)$ opposition implies $z_{n+30}=\overline{z_n}$. In the 60-point Fourier transform, pairing opposite seats multiplies the second summand by $(-1)^k$. Consequently the real-valued sequence $\Re z_n$ has Fourier support only on even bins and the imaginary-coordinate sequence $\Im z_n$ only on odd bins. These are statements about coordinate spectra. They do not require the complex Fourier coefficient itself to be purely real or purely imaginary in either parity.
+
+\section{Exact bidirectional scan}
+For base $b$, cyclic word $x$ of length $L$, start $i$, stride $d\in\{+1,-1\}$ and width $w$, define
+\[
+N(i,d,w)=\sum_{j=0}^{w-1}x_{(i+dj)\bmod L}\,b^{w-1-j}.
+\]
+We test all $i,d$ and widths $2$ through 60, excluding leading-zero readings so width equals digit count. Counts by occurrence preserve multiplicity across different addresses. Exact Python integer modular exponentiation supplies compositeness witnesses, and every survivor is certified using PARI/GP \texttt{primecert} and \texttt{primecertisvalid} \cite{pari}. The exported certificate subjects bind to decimal strings at their specified addresses, with all certificate integers stored as strings. Factors of the three unrotated integer readings are included in the dataset and were checked for primality and recomposition.
+
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Strand & Eligible windows & Certified prime hits & CW / CCW at width 60\\
+\midrule
+Red & 6608 & 271 & 1 / 1\\
+Blue & 6608 & 285 & 0 / 0\\
+Black & 6608 & 232 & 0 / 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+There are 682 distinct prime values across 788 positional hits. The proposed Moss Prime Pair is
+\begin{quote}\small\ttfamily
+651011303149149358538954377877459099707961961752572156733233\\
+787734598358539419413031101563323376512752571691697079909547
+\end{quote}
+Moss Prime I reads forward from locus 56. Moss Prime II reads backward from locus 24. These loci are zero-based. The numerical readings are also checked by Lean, while primality is established by the exported certificates.
+
+\begin{proposition}[Prime-bearing-cycle obstructions]
+For a word of length $L$, all full-length readings have the same residue $\sum_i x_i\bmod (b-1)$. Any integer $g>1$ dividing $b$ and all digits divides every reading. An eligible full-length reading greater than $b$ can be prime only if its terminal digit is relatively prime to $b$.
+\end{proposition}
+\begin{proof}
+Reduce the place-value expression modulo $b-1$, modulo $g$, and modulo prime factors of $b$, respectively. In the first reduction every place weight is 1. In the last reduction only the terminal digit remains.
+\end{proof}
+For a word with modular opposition, the digit sum is $b$ times the number of nonzero opposite pairs. In decimal, a multiple of 3 among that pair count therefore precludes full-length primes. The nonzero pair count here is 28. Passing the obstruction gives no existence guarantee, as Blue and Black demonstrate.
+
+\section{Controls and discovery experiments}
+We generated 999 rings per null model from one deterministic stream (seed 602026). Model A permutes the first 30 red digits and appends their pointwise modular negations. Model B permutes the complete digit multiset. For each entire ring, we record total 60-digit positional hits and the smaller of the two directional hit counts. Reading the whole ring per trial preserves dependencies between rotations and directions. GP \texttt{isprime} verifies every control survivor. Add-one empirical tail proportions use $(k+1)/(999+1)$. Holm correction applies across these four reported comparisons \cite{holm}.
+
+\begin{center}
+\begin{tabular}{llrrr}
+\toprule
+Model & Statistic & Exceed or tie & Raw $p$ & Holm $p$\\
+\midrule
+A & Total & 331 & 0.332 & 0.960\\
+A & Directional minimum & 239 & 0.240 & 0.960\\
+B & Total & 508 & 0.509 & 0.960\\
+B & Directional minimum & 254 & 0.255 & 0.960\\
+\bottomrule
+\end{tabular}
+\end{center}
+These exploratory conditional controls do not reconstruct the historical selection process. They condition on the red digit distribution and do not model selection over schedules, strands or prime-window widths. No evidence for unusual richness emerges under these comparisons. The pair is an exact finite observation.
+
+The separate discovery engine supports bounded phase-state walks, arbitrary square modular updates, generalised companion recurrences, checkpoints, directional screening, opposition filters, palindrome counts, unit-twisted dihedral stabilizers and transient detection. In a fixed ten-seed mixed-schedule run, eight met the 60-digit opposition filter and four passed the bidirectional prime screen. The screened hits outside the canonical corpus remain probable unless independently certified. A noninvertible comparison using $(a,b)\mapsto (b,2b)$ modulo 10 led to nonzero transients in 38 of 40 sampled seeds. These family samples are diagnostics, with no extrapolation to prime distribution across all schedules.
+
+\section{Replication and limits}
+The archive includes the source revision reference, replacement-independent Lean 4.14.0 proofs, a Python 3.11+ engine, exact PARI/GP 2.17.2 certificates, SHA-256 corpus checksums and a separate certificate reader. \texttt{research/README.md} documents execution. The monodromy and digit claims are kernel-checked where specified, using core Lean and no external imported axioms beyond Lean's standard logic. The arbitrary-base block criterion, obstruction and Fourier pairing arguments are supplied as mathematical proofs. This finite study establishes neither novelty of the mixed sequence nor any asymptotic statement about primes in cyclic permutations.
+
+\begin{thebibliography}{9}
+\bibitem{pari} The PARI Group. \emph{PARI/GP} 2.17.2 and catalogue of arithmetic functions. \url{https://pari.math.u-bordeaux.fr/dochtml/html-stable/Arithmetic_functions.html}.
+\bibitem{holm} S. Holm (1979). A simple sequentially rejective multiple test procedure. \emph{Scandinavian Journal of Statistics} 6(2), 65--70. \url{https://www.ime.usp.br/~abe/lista/pdf4R8xPVzCnX.pdf}.
+\bibitem{lean} Lean FRO, \emph{Lean theorem prover}, release 4.14.0. \url{https://github.com/leanprover/lean4/releases/tag/v4.14.0}.
+\bibitem{fib} OEIS Foundation. Fibonacci numbers, entry A000045. \url{https://oeis.org/A000045}.
+\end{thebibliography}
+\end{document}
